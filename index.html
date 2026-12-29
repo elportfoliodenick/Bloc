@@ -1,0 +1,3945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#16181c">
+  <title>Mi Bloc Pro</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #111214;
+      --panel: #181a1f;
+      --panel-2: #22252c;
+      --panel-3: #2a2e37;
+      --border: #2e333d;
+      --text: #eef0f5;
+      --muted: #939aa8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --hl: rgba(250, 204, 21, 0.30);
+      --cell-bg: #15171c;
+      --cell-head: #1f2430;
+      --cell-focus: #1d3252;
+      --sidebar-w: 290px;
+      --editor-font-size: 15px;
+      --editor-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body.theme-light {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --panel-2: #eef1f5;
+      --panel-3: #e3e7ee;
+      --border: #d4dae3;
+      --text: #16191f;
+      --muted: #5d6675;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --hl: rgba(250, 204, 21, 0.45);
+      --cell-bg: #ffffff;
+      --cell-head: #eef2f8;
+      --cell-focus: #dbeafe;
+    }
+
+    body.theme-sepia {
+      --bg: #f4ecd8;
+      --panel: #efe5cc;
+      --panel-2: #e5d8b8;
+      --panel-3: #dacaa5;
+      --border: #cbb994;
+      --text: #2c2419;
+      --muted: #6e5f49;
+      --accent: #b45309;
+      --accent-hover: #92400e;
+      --accent-soft: rgba(180, 83, 9, 0.14);
+      --hl: rgba(234, 179, 8, 0.35);
+      --cell-bg: #faf4e6;
+      --cell-head: #e7dac0;
+      --cell-focus: #fde68a;
+    }
+
+    body.font-mono {
+      --editor-font: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: var(--text); }
+
+    button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--panel-3); border-color: var(--accent); }
+    button:active { transform: translateY(0.5px); }
+    button.primary { background: var(--accent-hover); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: var(--accent); }
+    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+    button.danger:hover { background: rgba(239, 68, 68, 0.26); }
+    button.icon-btn { padding: 5px 7px; min-width: 28px; height: 28px; background: transparent; border-color: transparent; }
+    button.icon-btn:hover { background: var(--panel-2); border-color: var(--border); }
+    button.icon-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    button.mini-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 2px 4px;
+      font-size: 12px;
+      border-radius: 4px;
+      min-width: 20px;
+      height: 20px;
+    }
+    button.mini-btn:hover { background: var(--panel-3); color: var(--text); }
+    button.mini-btn.del:hover { color: #f87171; background: rgba(239, 68, 68, 0.15); }
+
+    /* ============================================================
+       BACKDROP Y SIDEBAR ADAPTATIVO (MODO VENTANA COMPACTA + MÓVIL)
+       ============================================================ */
+    #sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      z-index: 40;
+    }
+    body.sidebar-open:not(.sidebar-pinned) #sidebar-backdrop { display: block; }
+
+    #sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100dvh;
+      width: min(var(--sidebar-w), 86vw);
+      min-width: 220px;
+      max-width: 480px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      transform: translateX(-105%);
+      transition: transform 0.18s ease;
+      box-shadow: 8px 0 28px rgba(0, 0, 0, 0.45);
+    }
+    body.sidebar-open #sidebar { transform: translateX(0); }
+    body.sidebar-pinned #sidebar {
+      position: relative;
+      transform: none;
+      box-shadow: none;
+      flex-shrink: 0;
+    }
+    body.resizing-sidebar #sidebar { transition: none !important; user-select: none; }
+
+    #sidebar-resizer {
+      display: none;
+      position: absolute;
+      top: 0;
+      right: -6px;
+      width: 12px;
+      height: 100%;
+      cursor: ew-resize;
+      z-index: 60;
+    }
+    body.sidebar-pinned #sidebar-resizer { display: block; }
+    #sidebar-resizer:hover::after,
+    body.resizing-sidebar #sidebar-resizer::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+    }
+
+    .sb-head {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13.5px;
+      overflow: hidden;
+    }
+    .brand-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-top-btns { display: flex; align-items: center; gap: 3px; }
+
+    .sb-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    #sb-search {
+      width: 100%;
+      padding: 6px 26px 6px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    #sb-search:focus { border-color: var(--accent); }
+    #sb-search-clear {
+      position: absolute;
+      right: 4px;
+      display: none;
+    }
+    #sb-search-clear.visible { display: inline-flex; }
+
+    .sb-quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sb-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 6px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .folder-block {
+      border-radius: 7px;
+      border: 1px solid transparent;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .folder-block.drag-over-folder {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .folder-block.drag-above { border-top: 2px solid var(--accent); }
+    .folder-block.drag-below { border-bottom: 2px solid var(--accent); }
+
+    .folder-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .folder-row:hover { background: var(--panel-2); }
+    .folder-chev {
+      font-size: 10px;
+      color: var(--muted);
+      width: 14px;
+      text-align: center;
+      transition: transform 0.14s;
+      flex-shrink: 0;
+    }
+    .folder-block.collapsed .folder-chev { transform: rotate(-90deg); }
+    .folder-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .folder-count {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 0 3px;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      opacity: 0.35;
+      transition: opacity 0.12s;
+      flex-shrink: 0;
+    }
+    .folder-row:hover .row-actions,
+    .note-row:hover .row-actions,
+    .note-row.active .row-actions,
+    body.reorder-mode .row-actions { opacity: 1; }
+
+    @media (hover: none) {
+      .row-actions { opacity: 0.92; }
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 2px 0 4px 14px;
+    }
+    .folder-block.collapsed .notes-list { display: none; }
+
+    .note-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    .note-row:hover { background: var(--panel-2); color: var(--text); }
+    .note-row.active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .note-row.drag-above { border-top: 2px solid var(--accent); }
+    .note-row.drag-below { border-bottom: 2px solid var(--accent); }
+
+    .note-icon { font-size: 12px; flex-shrink: 0; opacity: 0.85; }
+    .note-title-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sb-foot {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--panel);
+      font-size: 12px;
+    }
+    .profile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 99px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      max-width: 155px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .profile-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ============================================================
+       WORKSPACE PRINCIPAL (OPTIMIZADO PARA VENTANA PEQUEÑA Y MÓVIL)
+       ============================================================ */
+    #main {
+      flex: 1;
+      min-width: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* Barra superior ultra compacta */
+    #topbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      min-height: 42px;
+      flex-shrink: 0;
+    }
+
+    #note-title-input {
+      flex: 1;
+      min-width: 70px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+    #note-title-input:hover { border-color: var(--border); }
+    #note-title-input:focus { border-color: var(--accent); background: var(--bg); }
+
+    #local-file-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: var(--ok);
+      max-width: 130px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #local-file-badge.visible { display: inline-flex; }
+    #local-file-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .sync-dot.synced { background: var(--ok); }
+    .sync-dot.dirty { background: var(--warn); }
+    .sync-dot.error { background: var(--danger); }
+    .sync-dot.syncing { background: var(--accent); animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Barra de formato y texto inteligente */
+    #formatbar {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 8px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    #formatbar::-webkit-scrollbar { display: none; }
+    body.zen-mode #formatbar { display: none; }
+
+    .tb-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+    .tb-btn {
+      padding: 4px 7px;
+      height: 27px;
+      font-size: 12px;
+      background: transparent;
+      border-color: transparent;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .tb-btn:hover { background: var(--panel-2); border-color: var(--border); }
+    .tb-btn.accent-btn {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Barra de Buscar y Reemplazar */
+    #find-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #find-bar.open { display: flex; }
+    #find-bar input {
+      padding: 4px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12.5px;
+      min-width: 110px;
+      flex: 1 1 130px;
+      outline: none;
+    }
+    #find-bar input:focus { border-color: var(--accent); }
+    #find-count {
+      font-size: 11.5px;
+      color: var(--muted);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* ============================================================
+       EDITOR INTELIGENTE
+       ============================================================ */
+    #editor-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px clamp(12px, 3vw, 28px) 60px;
+      position: relative;
+      cursor: text;
+    }
+
+    #editor {
+      max-width: 900px;
+      margin: 0 auto;
+      min-height: calc(100% - 10px);
+      outline: none;
+      font-family: var(--editor-font);
+      font-size: var(--editor-font-size);
+      line-height: 1.62;
+      color: var(--text);
+      word-break: break-word;
+      caret-color: var(--accent);
+    }
+
+    #editor:empty::before {
+      content: "Empieza a escribir... (Ctrl+A selecciona todo, F5 inserta fecha/hora, [] crea checklist, o inserta una Tabla Excel arriba)";
+      color: var(--muted);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    #editor p, #editor div:not(.excel-table-wrap):not(.xl-bar):not(.xl-scroll):not(.checklist-item) {
+      margin-bottom: 0.35em;
+    }
+    #editor h1 { font-size: 1.5em; margin: 0.5em 0 0.3em; font-weight: 700; line-height: 1.25; }
+    #editor h2 { font-size: 1.25em; margin: 0.45em 0 0.25em; font-weight: 700; line-height: 1.3; }
+    #editor h3 { font-size: 1.08em; margin: 0.4em 0 0.2em; font-weight: 700; }
+    #editor ul, #editor ol { padding-left: 1.5em; margin: 0.3em 0 0.45em; }
+    #editor li { margin-bottom: 0.18em; }
+    #editor hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+    #editor mark { background: var(--hl); color: inherit; padding: 0 2px; border-radius: 3px; }
+    #editor code {
+      font-family: "Cascadia Code", Consolas, monospace;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    #editor a { color: var(--accent); text-decoration: underline; }
+
+    /* Checklists interactivas */
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 4px 0;
+      padding: 2px 0;
+    }
+    .checklist-item input[type="checkbox"] {
+      margin-top: 4px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .checklist-text {
+      flex: 1;
+      outline: none;
+      min-height: 1.4em;
+    }
+    .checklist-item.done .checklist-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       TABLAS TIPO EXCEL DENTRO DE LAS NOTAS
+       ============================================================ */
+    .excel-table-wrap {
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }
+    .excel-table-wrap.focused {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .xl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .xl-cell-ref {
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      min-width: 34px;
+      text-align: center;
+    }
+    .xl-fx-input {
+      flex: 1 1 110px;
+      min-width: 80px;
+      padding: 3px 7px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      outline: none;
+    }
+    .xl-fx-input:focus { border-color: var(--accent); }
+    .xl-btn {
+      padding: 2px 6px;
+      font-size: 11.5px;
+      height: 23px;
+      border-radius: 4px;
+      background: var(--panel);
+    }
+    .xl-btn.danger { background: rgba(239, 68, 68, 0.14); }
+
+    .xl-scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+    table.xl-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      min-width: 260px;
+    }
+    table.xl-table th, table.xl-table td {
+      border: 1px solid var(--border);
+      padding: 0;
+      vertical-align: middle;
+    }
+    table.xl-table th.xl-corner,
+    table.xl-table th.xl-col-h,
+    table.xl-table th.xl-row-h {
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      padding: 3px 5px;
+      user-select: none;
+      width: 28px;
+    }
+    table.xl-table th.xl-col-h {
+      width: auto;
+      min-width: 68px;
+      cursor: pointer;
+    }
+    table.xl-table th.xl-col-h:hover { background: var(--panel-3); color: var(--text); }
+
+    table.xl-table td.xl-cell {
+      background: var(--cell-bg);
+      min-width: 68px;
+      padding: 5px 7px;
+      outline: none;
+      user-select: text;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: cell;
+    }
+    table.xl-table tr.xl-header-row td.xl-cell {
+      background: var(--cell-head);
+      font-weight: 700;
+    }
+    table.xl-table td.xl-cell.is-num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.xl-table td.xl-cell.is-formula { color: #60a5fa; }
+    body.theme-light table.xl-table td.xl-cell.is-formula { color: #1d4ed8; }
+    body.theme-sepia table.xl-table td.xl-cell.is-formula { color: #92400e; }
+    table.xl-table td.xl-cell.is-error { color: #f87171; font-weight: 600; }
+    table.xl-table td.xl-cell.active-cell {
+      background: var(--cell-focus) !important;
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    /* ============================================================
+       BARRA DE ESTADO INFERIOR
+       ============================================================ */
+    #statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 10px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .status-group { display: flex; align-items: center; gap: 8px; }
+    .status-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 1px 5px;
+      font-size: 11.5px;
+      border-radius: 4px;
+    }
+    .status-btn:hover { color: var(--text); background: var(--panel-2); }
+
+    /* ============================================================
+       MENÚS FLOTANTES (TEXTO INTELIGENTE / ARCHIVO / CONFIG)
+       ============================================================ */
+    .popover-menu {
+      display: none;
+      position: fixed;
+      min-width: 215px;
+      max-width: 92vw;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      z-index: 120;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .popover-menu.open { display: flex; }
+    .menu-item {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .menu-item:hover { background: var(--panel-2); }
+    .menu-item kbd {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 2px;
+    }
+    .menu-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 4px 9px 2px;
+    }
+
+    /* Overlay arrastrar archivo .txt */
+    #drop-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 18, 20, 0.85);
+      border: 3px dashed var(--accent);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      pointer-events: none;
+    }
+    #drop-overlay.show { display: flex; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 250;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Modales */
+    dialog {
+      margin: auto;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      width: min(94vw, 430px);
+      max-height: 90dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(2px); }
+    dialog h3 { font-size: 16px; margin-bottom: 10px; }
+    dialog p.sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 11px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select {
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 8px 0 12px;
+      cursor: pointer;
+    }
+    .modal-err {
+      color: #f87171;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .modal-err.show { display: block; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .auth-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+    .auth-tab.active { background: var(--panel-2); color: var(--text); font-weight: 600; }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .shortcut-grid kbd {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+    }
+
+    /* Ajustes extra para ventana muy estrecha (< 520px) */
+    @media (max-width: 520px) {
+      #topbar { padding: 5px 6px; gap: 4px; }
+      .hide-xs { display: none !important; }
+      #editor-scroll { padding: 10px 10px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar-backdrop"></div>
+
+  <!-- SIDEBAR DE CARPETAS Y NOTAS CON ORDEN MANUAL -->
+  <aside id="sidebar" aria-label="Carpetas y notas">
+    <div id="sidebar-resizer" title="Arrastra para ajustar ancho"></div>
+
+    <div class="sb-head">
+      <div class="sb-top">
+        <div class="brand-pill">
+          <span>📝 Mi Bloc Pro</span>
+        </div>
+        <div class="sb-top-btns">
+          <button id="btn-reorder-mode" class="icon-btn" title="Mostrar siempre botones subir/bajar (útil en móvil)">⇅</button>
+          <button id="btn-pin-sidebar" class="icon-btn hide-xs" title="Fijar panel lateral en ventana ancha">📌</button>
+          <button id="btn-close-sidebar" class="icon-btn" title="Cerrar panel (Ctrl+\)">✕</button>
+        </div>
+      </div>
+
+      <div class="sb-search-wrap">
+        <input type="text" id="sb-search" placeholder="Buscar carpeta, título o texto..." autocomplete="off">
+        <button id="sb-search-clear" class="mini-btn" title="Limpiar búsqueda">×</button>
+      </div>
+
+      <div class="sb-quick-actions">
+        <button id="btn-new-note" class="primary" title="Nueva nota (Ctrl+N)">+ Nota</button>
+        <button id="btn-new-folder" title="Crear carpeta">+ Carpeta</button>
+      </div>
+    </div>
+
+    <div id="sb-tree" class="sb-tree"></div>
+
+    <div class="sb-foot">
+      <div id="btn-profile-chip" class="profile-chip" title="Cuenta y nube Google Sheets">
+        <span class="sync-dot" id="sb-sync-dot"></span>
+        <span id="sb-profile-name">Local</span>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button id="btn-shortcuts" class="icon-btn" title="Atajos de teclado">⌨</button>
+        <button id="btn-sb-sync" class="icon-btn" title="Sincronizar ahora">☁</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ZONA PRINCIPAL -->
+  <div id="main">
+    <header id="topbar">
+      <button id="btn-toggle-sidebar" class="icon-btn" title="Carpetas y notas (Ctrl+\)">☰</button>
+      <input type="text" id="note-title-input" placeholder="Título de la nota..." aria-label="Título de la nota">
+      <span id="local-file-badge" title="Archivo .txt vinculado (Ctrl+S guarda directo en este archivo). Clic para desvincular.">
+        📄 <span id="local-file-name"></span>
+      </span>
+
+      <div class="topbar-actions">
+        <button id="btn-open-txt" class="icon-btn" title="Abrir archivo .txt (Ctrl+O)">📂</button>
+        <button id="btn-file-menu" class="icon-btn" title="Guardar / Exportar .txt">💾</button>
+        <button id="btn-sync-now" class="icon-btn" title="Sincronizar con Google Sheets (Ctrl+S)">
+          <span class="sync-dot" id="top-sync-dot"></span>
+          <span class="hide-xs" id="top-sync-label">Sync</span>
+        </button>
+        <button id="btn-settings-menu" class="icon-btn" title="Opciones, tema y nube">⚙</button>
+      </div>
+    </header>
+
+    <div id="formatbar">
+      <button class="tb-btn" data-cmd="bold" title="Negrita (Ctrl+B)"><b>B</b></button>
+      <button class="tb-btn" data-cmd="italic" title="Cursiva (Ctrl+I)"><i>I</i></button>
+      <button class="tb-btn" data-cmd="underline" title="Subrayado (Ctrl+U)"><u>U</u></button>
+      <button class="tb-btn" data-cmd="strikeThrough" title="Tachado"><s>S</s></button>
+      <button class="tb-btn" id="btn-highlight" title="Resaltar texto">🖍</button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn" id="btn-h1" title="Título grande">H1</button>
+      <button class="tb-btn" id="btn-h2" title="Subtítulo">H2</button>
+      <button class="tb-btn" id="btn-checklist" title="Insertar casilla de tarea (o escribe [] + espacio)">☑</button>
+      <button class="tb-btn" data-cmd="insertUnorderedList" title="Lista con viñetas">• Lista</button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn accent-btn" id="btn-insert-table" title="Insertar Tabla tipo Excel con fórmulas">📊 Tabla</button>
+      <button class="tb-btn" id="btn-smart-menu" title="Texto inteligente (mayúsculas, ordenar, calculadora...)">⚡ Texto ▾</button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn" id="btn-find" title="Buscar y reemplazar (Ctrl+F / Ctrl+H)">🔍</button>
+      <button class="tb-btn" id="btn-zen" title="Modo Zen (ocultar barra de formato)">⛶</button>
+    </div>
+
+    <div id="find-bar">
+      <input type="text" id="find-input" placeholder="Buscar..." autocomplete="off">
+      <span id="find-count">0 / 0</span>
+      <button id="find-prev" class="icon-btn" title="Anterior">▲</button>
+      <button id="find-next" class="icon-btn" title="Siguiente">▼</button>
+      <button id="find-case" class="icon-btn" title="Distinguir mayúsculas">Aa</button>
+      <input type="text" id="replace-input" placeholder="Reemplazar por..." autocomplete="off">
+      <button id="replace-one">Reempl.</button>
+      <button id="replace-all">Todos</button>
+      <button id="find-close" class="icon-btn" title="Cerrar (Esc)">✕</button>
+    </div>
+
+    <main id="editor-scroll">
+      <div id="editor" contenteditable="true" spellcheck="true" aria-label="Editor de nota"></div>
+    </main>
+
+    <footer id="statusbar">
+      <div class="status-group">
+        <span id="stat-words">0 pal.</span>
+        <span id="stat-chars">0 car.</span>
+        <span id="stat-lines" class="hide-xs">1 lín.</span>
+      </div>
+      <div class="status-group">
+        <button id="btn-font-dec" class="status-btn" title="Reducir letra (Ctrl+-)">A−</button>
+        <button id="btn-font-inc" class="status-btn" title="Aumentar letra (Ctrl++)">A+</button>
+        <button id="btn-font-mono" class="status-btn" title="Cambiar fuente normal / monoespaciada">Mono</button>
+        <span id="stat-sync-msg">Guardado local</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MENÚ TEXTO INTELIGENTE -->
+  <div id="smart-menu" class="popover-menu">
+    <div class="menu-label">Transformar selección o nota</div>
+    <button class="menu-item" data-smart="upper"><span>MAYÚSCULAS</span></button>
+    <button class="menu-item" data-smart="lower"><span>minúsculas</span></button>
+    <button class="menu-item" data-smart="title"><span>Tipo Título</span></button>
+    <button class="menu-item" data-smart="sentence"><span>Tipo oración</span></button>
+    <div class="menu-divider"></div>
+    <div class="menu-label">Líneas inteligentes</div>
+    <button class="menu-item" data-smart="sort-asc"><span>Ordenar líneas A → Z</span></button>
+    <button class="menu-item" data-smart="sort-desc"><span>Ordenar líneas Z → A</span></button>
+    <button class="menu-item" data-smart="dedupe"><span>Quitar líneas duplicadas</span></button>
+    <button class="menu-item" data-smart="trim-empty"><span>Quitar líneas vacías</span></button>
+    <div class="menu-divider"></div>
+    <div class="menu-label">Utilidades</div>
+    <button class="menu-item" data-smart="calc"><span>🧮 Calcular / Sumar selección</span><kbd>Ctrl+Alt+C</kbd></button>
+    <button class="menu-item" data-smart="datetime"><span>🕒 Insertar fecha y hora</span><kbd>F5</kbd></button>
+    <button class="menu-item" data-smart="hr"><span>― Separador horizontal</span></button>
+    <button class="menu-item" data-smart="clear-fmt"><span>🧹 Limpiar formato</span></button>
+  </div>
+
+  <!-- MENÚ ARCHIVO .TXT -->
+  <div id="file-menu" class="popover-menu">
+    <button class="menu-item" id="fm-open"><span>📂 Abrir .txt / .md / .csv</span><kbd>Ctrl+O</kbd></button>
+    <button class="menu-item" id="fm-save-disk"><span>💾 Guardar en .txt vinculado</span><kbd>Ctrl+S</kbd></button>
+    <button class="menu-item" id="fm-export-txt"><span>⬇ Descargar como .txt</span></button>
+    <button class="menu-item" id="fm-copy-plain"><span>📋 Copiar todo como texto plano</span></button>
+    <div class="menu-divider"></div>
+    <button class="menu-item" id="fm-import-table"><span>📊 Convertir texto seleccionado a Tabla</span></button>
+  </div>
+
+  <!-- MENÚ OPCIONES Y TEMA -->
+  <div id="settings-menu" class="popover-menu">
+    <button class="menu-item" id="sm-account"><span>☁ Cuenta y Nube (Google Sheets)</span></button>
+    <button class="menu-item" id="sm-autosync"><span>🔄 Auto-sincronizar</span><kbd id="sm-autosync-val">ON</kbd></button>
+    <div class="menu-divider"></div>
+    <button class="menu-item" id="sm-theme"><span>🎨 Tema visual</span><kbd id="sm-theme-val">Oscuro</kbd></button>
+    <button class="menu-item" id="sm-mono"><span>🔤 Fuente monoespaciada</span><kbd id="sm-mono-val">OFF</kbd></button>
+    <button class="menu-item" id="sm-zen"><span>⛶ Modo Zen (compacto)</span></button>
+    <div class="menu-divider"></div>
+    <button class="menu-item" id="sm-shortcuts"><span>⌨ Ver atajos de teclado</span></button>
+  </div>
+
+  <input type="file" id="txt-file-input" accept=".txt,.md,.csv,.log,text/plain" hidden>
+  <div id="drop-overlay">Suelta tu archivo .txt / .csv aquí para abrirlo</div>
+  <div id="toast"></div>
+
+  <!-- MODAL DE ACCESO / NUBE -->
+  <dialog id="auth-modal">
+    <h3>☁ Sincronización con Google Sheets</h3>
+    <p class="sub">Conecta tu hoja de cálculo con tu clave corta o pegando la URL <code>/exec</code> de Apps Script. También puedes usarlo sin nube en modo local.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login">Entrar a mi perfil</button>
+      <button class="auth-tab" id="tab-register">Crear perfil nuevo</button>
+    </div>
+
+    <div class="field">
+      <label for="auth-server">Clave de servidor o URL /exec:</label>
+      <input type="text" id="auth-server" placeholder="Ej: notas  o  https://script.google.com/macros/s/.../exec" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="auth-profile">Perfil:</label>
+      <input type="text" id="auth-profile" placeholder="Ej: Principal" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="auth-pin">Contraseña:</label>
+      <input type="password" id="auth-pin" placeholder="Tu contraseña" autocomplete="current-password">
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="auth-guest">
+      Modo invitado (no guardar clave ni notas en este PC al cerrar)
+    </label>
+
+    <div id="auth-err" class="modal-err"></div>
+
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button id="auth-local-btn" title="Trabajar solo en este dispositivo sin configurar Google Sheets">Solo local</button>
+      <div style="display:flex; gap:6px;">
+        <button id="auth-logout-btn" class="danger" style="display:none;">Cerrar sesión</button>
+        <button id="auth-cancel-btn">Cancelar</button>
+        <button id="auth-submit-btn" class="primary">Conectar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL RENOMBRAR / MOVER -->
+  <dialog id="rename-modal">
+    <h3 id="rename-title">Renombrar</h3>
+    <div class="field">
+      <label for="rename-input">Nombre:</label>
+      <input type="text" id="rename-input" autocomplete="off">
+    </div>
+    <div class="field" id="rename-folder-wrap" style="display:none;">
+      <label for="rename-folder-select">Carpeta:</label>
+      <select id="rename-folder-select"></select>
+    </div>
+    <div class="modal-actions">
+      <button id="rename-cancel">Cancelar</button>
+      <button id="rename-ok" class="primary">Guardar</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL ATAJOS -->
+  <dialog id="shortcuts-modal">
+    <h3>⌨ Atajos de teclado</h3>
+    <div class="shortcut-grid">
+      <span>Seleccionar todo (en celda: 1× celda, 2× toda la nota)</span><kbd>Ctrl + A</kbd>
+      <span>Guardar (y sincronizar / escribir .txt vinculado)</span><kbd>Ctrl + S</kbd>
+      <span>Abrir archivo .txt local</span><kbd>Ctrl + O</kbd>
+      <span>Nueva nota en carpeta actual</span><kbd>Ctrl + N</kbd>
+      <span>Buscar texto</span><kbd>Ctrl + F</kbd>
+      <span>Buscar y reemplazar</span><kbd>Ctrl + H</kbd>
+      <span>Deshacer / Rehacer</span><kbd>Ctrl + Z / Y</kbd>
+      <span>Negrita / Cursiva / Subrayado</span><kbd>Ctrl + B / I / U</kbd>
+      <span>Duplicar línea actual</span><kbd>Ctrl + D</kbd>
+      <span>Mover línea arriba / abajo</span><kbd>Alt + ↑ / ↓</kbd>
+      <span>Insertar fecha y hora</span><kbd>F5</kbd>
+      <span>Calcular expresión o sumar selección</span><kbd>Ctrl + Alt + C</kbd>
+      <span>Mostrar / ocultar panel lateral</span><kbd>Ctrl + \</kbd>
+      <span>Aumentar / reducir tamaño de texto</span><kbd>Ctrl + + / −</kbd>
+      <span>En tabla Excel: celda siguiente / nueva fila</span><kbd>Tab / Enter</kbd>
+    </div>
+    <p class="sub">Fórmulas de tabla disponibles: <code>=SUMA(A1:A5)</code>, <code>=PROMEDIO(B1:B4)</code>, <code>=MIN(...)</code>, <code>=MAX(...)</code>, <code>=CONTAR(...)</code>, <code>=PRODUCTO(...)</code>, <code>=REDONDEAR(A1*1.21;2)</code> y operaciones directas como <code>=B2*C2</code>.</p>
+    <div class="modal-actions">
+      <button id="shortcuts-close" class="primary">Entendido</button>
+    </div>
+  </dialog>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE CLAVES CORTAS DE SERVIDOR
+    // Cuando despliegues tu Google Apps Script, pega aquí tu URL /exec para
+    // poder escribir simplemente "notas" en cualquier PC o móvil.
+    // =========================================================================
+    const SERVIDORES = {
+      'NOTAS': ''
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // =========================================================================
+    // UTILIDADES GENERALES
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const uid = (prefix) => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    function showToast(msg, ms = 2500) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), ms);
+    }
+
+    function resolverUrl(clave) {
+      const clean = String(clave || '').trim();
+      if (!clean) return '';
+      if (/^https?:\/\//i.test(clean)) return clean;
+      return SERVIDORES[clean.toUpperCase()] || '';
+    }
+
+    function getStore() {
+      return sessionStorage.getItem('bp_guest') === '1' ? sessionStorage : localStorage;
+    }
+
+    function getAuth() {
+      const s = getStore();
+      return {
+        mode: s.getItem('bp_mode') || '', // 'cloud' | 'local' | ''
+        server: s.getItem('bp_server') || '',
+        perfil: s.getItem('bp_perfil') || '',
+        pin: s.getItem('bp_pin') || '',
+        guest: sessionStorage.getItem('bp_guest') === '1'
+      };
+    }
+
+    function stateKey() {
+      const a = getAuth();
+      const tag = a.mode === 'cloud' && a.perfil ? a.perfil.toLowerCase() : 'local';
+      return 'bp_state_v1_' + tag;
+    }
+
+    // =========================================================================
+    // ESTADO PRINCIPAL
+    // =========================================================================
+    let state = {
+      folders: [],
+      notes: [],
+      activeNoteId: null,
+      collapsedFolders: {},
+      lastSyncAt: 0,
+      dirty: false
+    };
+
+    let prefs = {
+      theme: localStorage.getItem('bp_theme') || 'dark',
+      mono: localStorage.getItem('bp_mono') === '1',
+      fontSize: Number(localStorage.getItem('bp_fontsize') || 15),
+      autoSync: localStorage.getItem('bp_autosync') !== '0',
+      pinned: localStorage.getItem('bp_pinned') === '1',
+      sidebarW: Number(localStorage.getItem('bp_sidebar_w') || 290),
+      zen: false
+    };
+
+    // Archivo .txt vinculado en disco (File System Access API en PC)
+    let linkedHandles = new Map(); // noteId -> { handle, name }
+    let undoStack = [];
+    let redoStack = [];
+    let isRestoringHistory = false;
+    let historyTimer = null;
+    let autoSyncTimer = null;
+    let isSyncing = false;
+    let activeTableCtrl = null;
+    let dragPayload = null;
+    let findMatches = [];
+    let findIndex = -1;
+
+    const editor = $('editor');
+    const titleInput = $('note-title-input');
+
+    // =========================================================================
+    // MOTOR DE FÓRMULAS TIPO EXCEL (SIN EVAL, CON SOPORTE ESPAÑOL/INGLÉS)
+    // =========================================================================
+    function colToIndex(colStr) {
+      let idx = 0;
+      const s = colStr.toUpperCase();
+      for (let i = 0; i < s.length; i++) {
+        idx = idx * 26 + (s.charCodeAt(i) - 64);
+      }
+      return idx - 1;
+    }
+
+    function indexToCol(idx) {
+      let n = idx + 1;
+      let s = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function parseNumberLocale(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+      let s = String(val == null ? '' : val).trim();
+      if (!s) return NaN;
+      // Quitar símbolos de moneda o % al final/principio si se usan en listas simples
+      s = s.replace(/[€$£\s]/g, '');
+      const hasComma = s.includes(',');
+      const hasDot = s.includes('.');
+      if (hasComma && hasDot) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (hasComma) {
+        s = s.replace(',', '.');
+      }
+      if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return NaN;
+      return Number(s);
+    }
+
+    function formatDisplayNumber(num) {
+      if (!Number.isFinite(num)) return '#ERR!';
+      const rounded = Math.round(num * 1e6) / 1e6;
+      return String(rounded);
+    }
+
+    function createTableEvaluator(rows) {
+      const cache = new Map();
+      const visiting = new Set();
+
+      function getCellNumeric(r, c) {
+        if (r < 0 || c < 0 || r >= rows.length || c >= (rows[r] ? rows[r].length : 0)) return 0;
+        const val = evalCell(r, c);
+        if (typeof val === 'string' && val.startsWith('#')) throw new Error(val);
+        const n = parseNumberLocale(val);
+        return Number.isNaN(n) ? 0 : n;
+      }
+
+      function getCellRawNumeric(r, c) {
+        if (r < 0 || c < 0 || r >= rows.length || c >= (rows[r] ? rows[r].length : 0)) return NaN;
+        const val = evalCell(r, c);
+        if (typeof val === 'string' && val.startsWith('#')) throw new Error(val);
+        return parseNumberLocale(val);
+      }
+
+      function expandRange(refA, refB) {
+        const m1 = /^([A-Z]+)(\d+)$/i.exec(refA);
+        const m2 = /^([A-Z]+)(\d+)$/i.exec(refB);
+        if (!m1 || !m2) throw new Error('#REF!');
+        const c1 = colToIndex(m1[1]), r1 = Number(m1[2]) - 1;
+        const c2 = colToIndex(m2[1]), r2 = Number(m2[2]) - 1;
+        const rMin = Math.min(r1, r2), rMax = Math.max(r1, r2);
+        const cMin = Math.min(c1, c2), cMax = Math.max(c1, c2);
+        const vals = [];
+        for (let r = rMin; r <= rMax; r++) {
+          for (let c = cMin; c <= cMax; c++) {
+            const n = getCellRawNumeric(r, c);
+            if (!Number.isNaN(n)) vals.push(n);
+          }
+        }
+        return vals;
+      }
+
+      function tokenizeFormula(expr) {
+        const tokens = [];
+        let i = 0;
+        while (i < expr.length) {
+          const ch = expr[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if ('+-*/^():;,'.includes(ch)) {
+            // Coma decimal dentro de un número literal (ej: 12,5) se maneja en rama numérica
+            tokens.push({ type: 'op', val: ch });
+            i++;
+            continue;
+          }
+          if (/\d/.test(ch) || (ch === '.' && /\d/.test(expr[i + 1] || ''))) {
+            let numStr = '';
+            while (i < expr.length && /[\d.]/.test(expr[i])) {
+              numStr += expr[i++];
+            }
+            // Soportar decimal con coma solo si no estamos en separador de argumentos o si es dígito,dígito y hay ; como sep
+            if (expr[i] === ',' && /\d/.test(expr[i + 1] || '') && !expr.includes(';')) {
+              // Mirar si la coma está dentro de una llamada de función con 2 args como ROUND(1.2, 2)
+              // Solo tratamos coma como decimal si no hay punto previo y no sigue espacio
+              if (!numStr.includes('.')) {
+                numStr += '.';
+                i++;
+                while (i < expr.length && /\d/.test(expr[i])) numStr += expr[i++];
+              }
+            } else if (expr[i] === ',' && /\d/.test(expr[i + 1] || '') && expr.includes(';')) {
+              numStr += '.';
+              i++;
+              while (i < expr.length && /\d/.test(expr[i])) numStr += expr[i++];
+            }
+            tokens.push({ type: 'num', val: Number(numStr) });
+            continue;
+          }
+          if (/[A-Za-zÁÉÍÓÚÑáéíóúñ_]/.test(ch)) {
+            let ident = '';
+            while (i < expr.length && /[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ_]/.test(expr[i])) {
+              ident += expr[i++];
+            }
+            tokens.push({ type: 'ident', val: ident.toUpperCase() });
+            continue;
+          }
+          throw new Error('#ERR!');
+        }
+        return tokens;
+      }
+
+      function parseAndEval(expr) {
+        const tokens = tokenizeFormula(expr);
+        let pos = 0;
+
+        const peek = () => tokens[pos] || null;
+        const next = () => tokens[pos++] || null;
+
+        function parseExpr() {
+          let left = parseTerm();
+          while (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+            const op = next().val;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parsePower();
+          while (peek() && peek().type === 'op' && (peek().val === '*' || peek().val === '/')) {
+            const op = next().val;
+            const right = parsePower();
+            if (op === '/') {
+              if (right === 0) throw new Error('#DIV/0!');
+              left = left / right;
+            } else {
+              left = left * right;
+            }
+          }
+          return left;
+        }
+
+        function parsePower() {
+          let left = parseUnary();
+          if (peek() && peek().type === 'op' && peek().val === '^') {
+            next();
+            const right = parsePower();
+            left = Math.pow(left, right);
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+            const op = next().val;
+            const v = parseUnary();
+            return op === '-' ? -v : v;
+          }
+          return parsePrimary();
+        }
+
+        function parseFunctionArgs() {
+          const vals = [];
+          if (peek() && peek().type === 'op' && peek().val === ')') {
+            next();
+            return vals;
+          }
+          while (pos < tokens.length) {
+            // Comprobar si es rango A1:B5
+            if (
+              peek() && peek().type === 'ident' &&
+              tokens[pos + 1] && tokens[pos + 1].type === 'op' && tokens[pos + 1].val === ':' &&
+              tokens[pos + 2] && tokens[pos + 2].type === 'ident'
+            ) {
+              const a = next().val;
+              next(); // ':'
+              const b = next().val;
+              vals.push(...expandRange(a, b));
+            } else {
+              vals.push(parseExpr());
+            }
+            if (peek() && peek().type === 'op' && (peek().val === ';' || peek().val === ',')) {
+              next();
+              continue;
+            }
+            if (peek() && peek().type === 'op' && peek().val === ')') {
+              next();
+              break;
+            }
+            throw new Error('#ERR!');
+          }
+          return vals;
+        }
+
+        function parsePrimary() {
+          const t = peek();
+          if (!t) throw new Error('#ERR!');
+          if (t.type === 'num') {
+            next();
+            return t.val;
+          }
+          if (t.type === 'op' && t.val === '(') {
+            next();
+            const val = parseExpr();
+            if (!peek() || peek().val !== ')') throw new Error('#ERR!');
+            next();
+            return val;
+          }
+          if (t.type === 'ident') {
+            const name = next().val;
+            if (peek() && peek().type === 'op' && peek().val === '(') {
+              next();
+              const args = parseFunctionArgs();
+              switch (name) {
+                case 'SUMA': case 'SUM':
+                  return args.reduce((a, b) => a + b, 0);
+                case 'PROMEDIO': case 'AVERAGE': case 'AVG':
+                  return args.length ? args.reduce((a, b) => a + b, 0) / args.length : 0;
+                case 'MIN':
+                  return args.length ? Math.min(...args) : 0;
+                case 'MAX':
+                  return args.length ? Math.max(...args) : 0;
+                case 'CONTAR': case 'COUNT':
+                  return args.length;
+                case 'PRODUCTO': case 'PRODUCT':
+                  return args.length ? args.reduce((a, b) => a * b, 1) : 0;
+                case 'REDONDEAR': case 'ROUND': {
+                  const v = args[0] || 0;
+                  const d = Math.max(0, Math.round(args[1] || 0));
+                  const f = Math.pow(10, d);
+                  return Math.round(v * f) / f;
+                }
+                case 'ABS':
+                  return Math.abs(args[0] || 0);
+                case 'RAIZ': case 'SQRT':
+                  return Math.sqrt(args[0] || 0);
+                default:
+                  throw new Error('#NOMBRE?');
+              }
+            }
+            const ref = /^([A-Z]+)(\d+)$/.exec(name);
+            if (ref) {
+              return getCellNumeric(Number(ref[2]) - 1, colToIndex(ref[1]));
+            }
+            throw new Error('#NOMBRE?');
+          }
+          throw new Error('#ERR!');
+        }
+
+        const res = parseExpr();
+        if (pos < tokens.length) throw new Error('#ERR!');
+        return res;
+      }
+
+      function evalCell(r, c) {
+        const key = r + ',' + c;
+        if (cache.has(key)) return cache.get(key);
+        const raw = String((rows[r] && rows[r][c]) != null ? rows[r][c] : '');
+        if (!raw.startsWith('=')) {
+          cache.set(key, raw);
+          return raw;
+        }
+        if (visiting.has(key)) return '#CICLO!';
+        visiting.add(key);
+        let out;
+        try {
+          const val = parseAndEval(raw.slice(1));
+          out = formatDisplayNumber(val);
+        } catch (err) {
+          out = (err && err.message && err.message.startsWith('#')) ? err.message : '#ERR!';
+        }
+        visiting.delete(key);
+        cache.set(key, out);
+        return out;
+      }
+
+      return { evalCell };
+    }
+
+    // =========================================================================
+    // WIDGET DE TABLA EXCEL DENTRO DEL EDITOR
+    // =========================================================================
+    function createExcelTableElement(initialData = null) {
+      const data = initialData && Array.isArray(initialData.rows) && initialData.rows.length
+        ? {
+            headerRow: initialData.headerRow !== false,
+            rows: initialData.rows.map((r) => r.map((c) => String(c == null ? '' : c)))
+          }
+        : {
+            headerRow: true,
+            rows: [
+              ['Concepto', 'Cantidad', 'Precio', 'Total'],
+              ['Elemento 1', '2', '15', '=B2*C2'],
+              ['Elemento 2', '1', '25', '=B3*C3'],
+              ['Total', '', '', '=SUMA(D2:D3)']
+            ]
+          };
+
+      const wrap = document.createElement('div');
+      wrap.className = 'excel-table-wrap';
+      wrap.setAttribute('contenteditable', 'false');
+
+      let activeR = 0;
+      let activeC = 0;
+
+      const bar = document.createElement('div');
+      bar.className = 'xl-bar';
+
+      const refBadge = document.createElement('span');
+      refBadge.className = 'xl-cell-ref';
+      refBadge.textContent = 'A1';
+
+      const fxInput = document.createElement('input');
+      fxInput.type = 'text';
+      fxInput.className = 'xl-fx-input';
+      fxInput.placeholder = 'Valor o fórmula (=SUMA(B2:B4))';
+
+      const mkBtn = (label, title, cls, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'xl-btn' + (cls ? ' ' + cls : '');
+        b.textContent = label;
+        b.title = title;
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+        return b;
+      };
+
+      const scrollBox = document.createElement('div');
+      scrollBox.className = 'xl-scroll';
+      const table = document.createElement('table');
+      table.className = 'xl-table';
+      scrollBox.appendChild(table);
+
+      function syncDataset() {
+        wrap.dataset.table = JSON.stringify(data);
+      }
+
+      function normalizeShape() {
+        const cols = Math.max(1, ...data.rows.map((r) => r.length));
+        data.rows.forEach((r) => {
+          while (r.length < cols) r.push('');
+        });
+      }
+
+      function focusCell(r, c, selectAllText = false) {
+        const maxR = data.rows.length - 1;
+        const maxC = (data.rows[0] ? data.rows[0].length : 1) - 1;
+        activeR = Math.max(0, Math.min(maxR, r));
+        activeC = Math.max(0, Math.min(maxC, c));
+        const td = table.querySelector(`td[data-r="${activeR}"][data-c="${activeC}"]`);
+        if (td) {
+          td.focus();
+          if (selectAllText) {
+            const range = document.createRange();
+            range.selectNodeContents(td);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
+      }
+
+      function updateFxBar() {
+        refBadge.textContent = indexToCol(activeC) + (activeR + 1);
+        fxInput.value = (data.rows[activeR] && data.rows[activeR][activeC]) || '';
+        table.querySelectorAll('td.active-cell').forEach((el) => el.classList.remove('active-cell'));
+        const cur = table.querySelector(`td[data-r="${activeR}"][data-c="${activeC}"]`);
+        if (cur) cur.classList.add('active-cell');
+      }
+
+      function recalcDisplay(skipCell = null) {
+        const ev = createTableEvaluator(data.rows);
+        table.querySelectorAll('td.xl-cell').forEach((td) => {
+          const r = Number(td.dataset.r);
+          const c = Number(td.dataset.c);
+          if (skipCell && skipCell.r === r && skipCell.c === c) return;
+          const raw = data.rows[r][c] || '';
+          const shown = ev.evalCell(r, c);
+          td.textContent = shown;
+          td.classList.toggle('is-formula', raw.startsWith('='));
+          td.classList.toggle('is-error', typeof shown === 'string' && shown.startsWith('#'));
+          td.classList.toggle('is-num', shown !== '' && !Number.isNaN(parseNumberLocale(shown)));
+        });
+        syncDataset();
+      }
+
+      function renderGrid() {
+        normalizeShape();
+        const cols = data.rows[0].length;
+        const ev = createTableEvaluator(data.rows);
+        table.innerHTML = '';
+
+        // Cabecera de letras A, B, C...
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        const corner = document.createElement('th');
+        corner.className = 'xl-corner';
+        corner.textContent = '▦';
+        corner.title = 'Clic para activar/desactivar estilo de fila cabecera';
+        corner.style.cursor = 'pointer';
+        corner.addEventListener('click', () => {
+          data.headerRow = !data.headerRow;
+          renderGrid();
+          onEditorMutated(true);
+        });
+        headTr.appendChild(corner);
+
+        for (let c = 0; c < cols; c++) {
+          const th = document.createElement('th');
+          th.className = 'xl-col-h';
+          th.textContent = indexToCol(c);
+          th.title = `Clic para ordenar columna ${indexToCol(c)}`;
+          th.addEventListener('click', () => sortByColumn(c));
+          headTr.appendChild(th);
+        }
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        data.rows.forEach((row, r) => {
+          const tr = document.createElement('tr');
+          if (r === 0 && data.headerRow) tr.className = 'xl-header-row';
+
+          const rTh = document.createElement('th');
+          rTh.className = 'xl-row-h';
+          rTh.textContent = String(r + 1);
+          tr.appendChild(rTh);
+
+          row.forEach((raw, c) => {
+            const td = document.createElement('td');
+            td.className = 'xl-cell';
+            td.setAttribute('contenteditable', 'true');
+            td.dataset.r = r;
+            td.dataset.c = c;
+            const shown = ev.evalCell(r, c);
+            td.textContent = shown;
+            if (raw.startsWith('=')) td.classList.add('is-formula');
+            if (typeof shown === 'string' && shown.startsWith('#')) td.classList.add('is-error');
+            if (shown !== '' && !Number.isNaN(parseNumberLocale(shown))) td.classList.add('is-num');
+
+            td.addEventListener('focus', () => {
+              activeR = r;
+              activeC = c;
+              setActiveTable(wrap);
+              const rawVal = data.rows[r][c] || '';
+              if (rawVal.startsWith('=')) {
+                td.textContent = rawVal;
+              }
+              updateFxBar();
+            });
+
+            td.addEventListener('input', () => {
+              data.rows[r][c] = td.innerText.replace(/\r?\n$/, '');
+              fxInput.value = data.rows[r][c];
+              recalcDisplay({ r, c });
+              onEditorMutated(false);
+            });
+
+            td.addEventListener('blur', () => {
+              data.rows[r][c] = td.innerText.replace(/\r?\n$/, '');
+              recalcDisplay();
+              onEditorMutated(false);
+            });
+
+            td.addEventListener('paste', (e) => {
+              const clip = (e.clipboardData || window.clipboardData).getData('text/plain');
+              if (!clip) return;
+              if (clip.includes('\t') || clip.includes('\n')) {
+                e.preventDefault();
+                const pastedRows = clip.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n').map((l) => l.split('\t'));
+                const neededR = r + pastedRows.length;
+                const neededC = c + Math.max(...pastedRows.map((pr) => pr.length));
+                const curCols = data.rows[0].length;
+                while (data.rows.length < neededR) data.rows.push(new Array(Math.max(curCols, neededC)).fill(''));
+                if (neededC > curCols) {
+                  data.rows.forEach((rr) => { while (rr.length < neededC) rr.push(''); });
+                }
+                pastedRows.forEach((pr, dr) => {
+                  pr.forEach((val, dc) => {
+                    data.rows[r + dr][c + dc] = val;
+                  });
+                });
+                renderGrid();
+                focusCell(r, c);
+                onEditorMutated(true);
+                showToast(`Pegado (${pastedRows.length}×${Math.max(...pastedRows.map((x) => x.length))})`);
+              }
+            });
+
+            td.addEventListener('keydown', (e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                const totalC = data.rows[0].length;
+                if (e.shiftKey) {
+                  if (c > 0) focusCell(r, c - 1, true);
+                  else if (r > 0) focusCell(r - 1, totalC - 1, true);
+                } else {
+                  if (c + 1 < totalC) focusCell(r, c + 1, true);
+                  else if (r + 1 < data.rows.length) focusCell(r + 1, 0, true);
+                  else {
+                    data.rows.push(new Array(totalC).fill(''));
+                    renderGrid();
+                    focusCell(r + 1, 0);
+                    onEditorMutated(true);
+                  }
+                }
+              } else if (e.key === 'Enter' && !e.altKey) {
+                e.preventDefault();
+                if (e.shiftKey) {
+                  if (r > 0) focusCell(r - 1, c, true);
+                } else {
+                  if (r + 1 < data.rows.length) focusCell(r + 1, c, true);
+                  else {
+                    data.rows.push(new Array(data.rows[0].length).fill(''));
+                    renderGrid();
+                    focusCell(r + 1, c);
+                    onEditorMutated(true);
+                  }
+                }
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (r + 1 < data.rows.length) focusCell(r + 1, c);
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (r > 0) focusCell(r - 1, c);
+              } else if (e.key === 'ArrowRight') {
+                const sel = window.getSelection();
+                if (sel && sel.isCollapsed && sel.anchorOffset >= td.textContent.length && c + 1 < data.rows[0].length) {
+                  e.preventDefault();
+                  focusCell(r, c + 1);
+                }
+              } else if (e.key === 'ArrowLeft') {
+                const sel = window.getSelection();
+                if (sel && sel.isCollapsed && sel.anchorOffset === 0 && c > 0) {
+                  e.preventDefault();
+                  focusCell(r, c - 1);
+                }
+              }
+            });
+
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        syncDataset();
+        updateFxBar();
+      }
+
+      function sortByColumn(colIdx) {
+        const startRow = data.headerRow ? 1 : 0;
+        const header = data.headerRow ? [data.rows[0]] : [];
+        const body = data.rows.slice(startRow);
+        const ev = createTableEvaluator(data.rows);
+        const withKeys = body.map((row, i) => ({
+          row,
+          val: ev.evalCell(startRow + i, colIdx)
+        }));
+        const asc = wrap.dataset.sortCol === String(colIdx) ? wrap.dataset.sortDir !== 'asc' : true;
+        wrap.dataset.sortCol = String(colIdx);
+        wrap.dataset.sortDir = asc ? 'asc' : 'desc';
+
+        withKeys.sort((a, b) => {
+          const na = parseNumberLocale(a.val);
+          const nb = parseNumberLocale(b.val);
+          if (!Number.isNaN(na) && !Number.isNaN(nb)) return asc ? na - nb : nb - na;
+          return asc
+            ? String(a.val).localeCompare(String(b.val), 'es', { numeric: true })
+            : String(b.val).localeCompare(String(a.val), 'es', { numeric: true });
+        });
+        data.rows = header.concat(withKeys.map((x) => x.row));
+        renderGrid();
+        onEditorMutated(true);
+        showToast(`Columna ${indexToCol(colIdx)} ordenada (${asc ? 'A→Z' : 'Z→A'})`);
+      }
+
+      function autoSumActiveCell() {
+        const ev = createTableEvaluator(data.rows);
+        // Buscar bloque numérico justo encima de la celda activa
+        let rStart = activeR - 1;
+        while (rStart >= 0 && !Number.isNaN(parseNumberLocale(ev.evalCell(rStart, activeC))) && String(data.rows[rStart][activeC]).trim() !== '') {
+          rStart--;
+        }
+        rStart++;
+        if (rStart <= activeR - 1) {
+          const colL = indexToCol(activeC);
+          data.rows[activeR][activeC] = `=SUMA(${colL}${rStart + 1}:${colL}${activeR})`;
+          renderGrid();
+          focusCell(activeR, activeC);
+          onEditorMutated(true);
+          return;
+        }
+        // Si no hay números arriba, buscar a la izquierda
+        let cStart = activeC - 1;
+        while (cStart >= 0 && !Number.isNaN(parseNumberLocale(ev.evalCell(activeR, cStart))) && String(data.rows[activeR][cStart]).trim() !== '') {
+          cStart--;
+        }
+        cStart++;
+        if (cStart <= activeC - 1) {
+          data.rows[activeR][activeC] = `=SUMA(${indexToCol(cStart)}${activeR + 1}:${indexToCol(activeC - 1)}${activeR + 1})`;
+          renderGrid();
+          focusCell(activeR, activeC);
+          onEditorMutated(true);
+          return;
+        }
+        showToast('Colócate debajo o a la derecha de números para usar AutoSuma');
+      }
+
+      fxInput.addEventListener('input', () => {
+        data.rows[activeR][activeC] = fxInput.value;
+        recalcDisplay();
+        onEditorMutated(false);
+      });
+      fxInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          focusCell(Math.min(data.rows.length - 1, activeR + 1), activeC);
+        }
+      });
+
+      bar.append(
+        refBadge,
+        fxInput,
+        mkBtn('+F', 'Añadir fila', '', () => {
+          data.rows.splice(activeR + 1, 0, new Array(data.rows[0].length).fill(''));
+          renderGrid();
+          focusCell(activeR + 1, activeC);
+          onEditorMutated(true);
+        }),
+        mkBtn('+C', 'Añadir columna', '', () => {
+          data.rows.forEach((r) => r.splice(activeC + 1, 0, ''));
+          renderGrid();
+          focusCell(activeR, activeC + 1);
+          onEditorMutated(true);
+        }),
+        mkBtn('−F', 'Eliminar fila actual', '', () => {
+          if (data.rows.length <= 1) return showToast('La tabla necesita al menos 1 fila');
+          data.rows.splice(activeR, 1);
+          activeR = Math.min(activeR, data.rows.length - 1);
+          renderGrid();
+          focusCell(activeR, activeC);
+          onEditorMutated(true);
+        }),
+        mkBtn('−C', 'Eliminar columna actual', '', () => {
+          if (data.rows[0].length <= 1) return showToast('La tabla necesita al menos 1 columna');
+          data.rows.forEach((r) => r.splice(activeC, 1));
+          activeC = Math.min(activeC, data.rows[0].length - 1);
+          renderGrid();
+          focusCell(activeR, activeC);
+          onEditorMutated(true);
+        }),
+        mkBtn('Σ', 'AutoSuma (Excel)', '', autoSumActiveCell),
+        mkBtn('Copiar', 'Copiar tabla para pegar directo en Excel / Sheets', '', () => {
+          const ev = createTableEvaluator(data.rows);
+          const tsv = data.rows.map((row, r) => row.map((_, c) => ev.evalCell(r, c)).join('\t')).join('\n');
+          navigator.clipboard.writeText(tsv).then(() => showToast('Tabla copiada (lista para pegar en Excel)'));
+        }),
+        mkBtn('×', 'Eliminar tabla', 'danger', () => {
+          wrap.remove();
+          onEditorMutated(true);
+          showToast('Tabla eliminada (Ctrl+Z para deshacer)');
+        })
+      );
+
+      wrap.append(bar, scrollBox);
+      renderGrid();
+      return wrap;
+    }
+
+    function setActiveTable(wrap) {
+      document.querySelectorAll('.excel-table-wrap.focused').forEach((el) => {
+        if (el !== wrap) el.classList.remove('focused');
+      });
+      if (wrap) wrap.classList.add('focused');
+      activeTableCtrl = wrap;
+    }
+
+    // Serializar contenido del editor a HTML limpio (sin chrome de tabla)
+    function serializeEditor() {
+      const clone = editor.cloneNode(true);
+      clone.querySelectorAll('.excel-table-wrap').forEach((w) => {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'excel-table-wrap';
+        placeholder.setAttribute('data-table', w.dataset.table || '{"headerRow":true,"rows":[[""]]}');
+        w.replaceWith(placeholder);
+      });
+      clone.querySelectorAll('.checklist-item').forEach((item) => {
+        const cb = item.querySelector('input[type="checkbox"]');
+        if (cb) {
+          if (cb.checked) cb.setAttribute('checked', 'checked');
+          else cb.removeAttribute('checked');
+        }
+      });
+      return clone.innerHTML;
+    }
+
+    function hydrateEditor(html) {
+      editor.innerHTML = html || '';
+      editor.querySelectorAll('.excel-table-wrap').forEach((placeholder) => {
+        let parsed = null;
+        try { parsed = JSON.parse(placeholder.getAttribute('data-table') || 'null'); } catch (_) {}
+        const real = createExcelTableElement(parsed);
+        placeholder.replaceWith(real);
+      });
+      editor.querySelectorAll('.checklist-item').forEach(wireChecklistItem);
+      updateStats();
+    }
+
+    function wireChecklistItem(item) {
+      const cb = item.querySelector('input[type="checkbox"]');
+      const txt = item.querySelector('.checklist-text');
+      if (cb) {
+        item.classList.toggle('done', cb.checked);
+        cb.onchange = () => {
+          item.classList.toggle('done', cb.checked);
+          onEditorMutated(true);
+        };
+      }
+      if (txt) txt.setAttribute('contenteditable', 'true');
+    }
+
+    function createChecklistEl(text = '', checked = false) {
+      const div = document.createElement('div');
+      div.className = 'checklist-item' + (checked ? ' done' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = checked;
+      cb.setAttribute('contenteditable', 'false');
+      const span = document.createElement('div');
+      span.className = 'checklist-text';
+      span.setAttribute('contenteditable', 'true');
+      span.textContent = text;
+      div.append(cb, span);
+      wireChecklistItem(div);
+      return div;
+    }
+
+    // Convertir nota actual a texto plano limpio (incluyendo tablas alineadas para .txt)
+    function editorToPlainText() {
+      const lines = [];
+      function walk(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.nodeValue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        if (node.classList.contains('excel-table-wrap')) {
+          let data = null;
+          try { data = JSON.parse(node.dataset.table || 'null'); } catch (_) {}
+          if (!data || !data.rows) return '';
+          const ev = createTableEvaluator(data.rows);
+          const grid = data.rows.map((r, ri) => r.map((_, ci) => String(ev.evalCell(ri, ci))));
+          const widths = grid[0].map((_, ci) => Math.max(3, ...grid.map((r) => (r[ci] || '').length)));
+          const out = grid.map((r, ri) => {
+            const line = '| ' + r.map((v, ci) => v.padEnd(widths[ci], ' ')).join(' | ') + ' |';
+            if (ri === 0 && data.headerRow) {
+              const sep = '|-' + widths.map((w) => '-'.repeat(w)).join('-|-') + '-|';
+              return line + '\n' + sep;
+            }
+            return line;
+          });
+          return '\n' + out.join('\n') + '\n';
+        }
+        if (node.classList.contains('checklist-item')) {
+          const cb = node.querySelector('input[type="checkbox"]');
+          const txt = node.querySelector('.checklist-text');
+          return (cb && cb.checked ? '[x] ' : '[ ] ') + (txt ? txt.innerText : '') + '\n';
+        }
+        if (node.tagName === 'BR') return '\n';
+        if (node.tagName === 'HR') return '\n----------------------------------------\n';
+        let inner = '';
+        node.childNodes.forEach((ch) => { inner += walk(ch); });
+        if (['P', 'DIV', 'H1', 'H2', 'H3', 'LI'].includes(node.tagName)) {
+          const prefix = node.tagName === 'LI' ? '• ' : '';
+          return prefix + inner.replace(/\n$/, '') + '\n';
+        }
+        return inner;
+      }
+      editor.childNodes.forEach((ch) => lines.push(walk(ch)));
+      return lines.join('').replace(/\n{3,}/g, '\n\n').trimEnd();
+    }
+
+    // Convertir texto plano .txt a HTML del editor (detectando checklists si existen)
+    function plainTextToHtml(text) {
+      const clean = String(text || '').replace(/\r\n/g, '\n');
+      const rawLines = clean.split('\n');
+      return rawLines.map((line) => {
+        const cbMatch = /^\s*\[(x|X| )\]\s(.*)$/.exec(line);
+        if (cbMatch) {
+          const done = cbMatch[1].toLowerCase() === 'x';
+          return `<div class="checklist-item${done ? ' done' : ''}"><input type="checkbox"${done ? ' checked="checked"' : ''} contenteditable="false"><div class="checklist-text" contenteditable="true">${escHtml(cbMatch[2])}</div></div>`;
+        }
+        if (line === '') return '<p><br></p>';
+        return `<p>${escHtml(line)}</p>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // PERSISTENCIA LOCAL, CARPETAS Y NOTAS (ORDEN MANUAL)
+    // =========================================================================
+    function getActiveFolders() {
+      return state.folders
+        .filter((f) => !f.deleted)
+        .sort((a, b) => (a.order - b.order) || (a.updatedAt - b.updatedAt));
+    }
+
+    function getFolderNotes(folderId) {
+      return state.notes
+        .filter((n) => !n.deleted && n.folderId === folderId)
+        .sort((a, b) => (a.order - b.order) || (a.updatedAt - b.updatedAt));
+    }
+
+    function getCurrentNote() {
+      return state.notes.find((n) => n.id === state.activeNoteId && !n.deleted) || null;
+    }
+
+    function saveLocal() {
+      try {
+        getStore().setItem(stateKey(), JSON.stringify(state));
+      } catch (_) {}
+      updateSyncIndicators();
+    }
+
+    function loadLocal() {
+      const raw = getStore().getItem(stateKey());
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+          state.notes = Array.isArray(parsed.notes) ? parsed.notes : [];
+          state.activeNoteId = parsed.activeNoteId || null;
+          state.collapsedFolders = parsed.collapsedFolders || {};
+          state.lastSyncAt = Number(parsed.lastSyncAt) || 0;
+          state.dirty = !!parsed.dirty;
+        } catch (_) {}
+      }
+
+      if (getActiveFolders().length === 0) {
+        const fId = 'folder_general';
+        state.folders.push({ id: fId, name: 'General', order: 0, updatedAt: 0, deleted: false });
+        const welcomeHtml =
+          '<h2>Bienvenido a Mi Bloc Pro</h2>' +
+          '<p>Tu bloc de notas mejorado con carpetas ordenables, soporte <code>.txt</code>, tablas tipo Excel y sincronización con Google Sheets.</p>' +
+          '<div class="checklist-item"><input type="checkbox" contenteditable="false"><div class="checklist-text" contenteditable="true">Prueba <b>Ctrl + A</b> para seleccionar todo sin pelearte con el Bloc de notas</div></div>' +
+          '<div class="checklist-item"><input type="checkbox" contenteditable="false"><div class="checklist-text" contenteditable="true">Usa los botones <b>▲ ▼</b> o arrastra carpetas y notas para ponerlas en tu orden exacto</div></div>' +
+          '<div class="checklist-item"><input type="checkbox" contenteditable="false"><div class="checklist-text" contenteditable="true">Edita las celdas de abajo o escribe una fórmula como <code>=SUMA(D2:D3)</code></div></div>' +
+          '<div class="excel-table-wrap" data-table=\'{"headerRow":true,"rows":[["Material","Uds","Precio €","Subtotal"],["Tablero DM","3","18,50","=B2*C2"],["Tornillería","2","6,25","=B3*C3"],["TOTAL","","","=SUMA(D2:D3)"]]}\'></div>' +
+          '<p><br></p>';
+        const nId = 'note_bienvenida';
+        state.notes.push({
+          id: nId,
+          folderId: fId,
+          title: 'Nota de bienvenida',
+          content: welcomeHtml,
+          plainText: 'Bienvenido a Mi Bloc Pro',
+          order: 0,
+          updatedAt: 0,
+          deleted: false
+        });
+        state.activeNoteId = nId;
+      }
+
+      if (!getCurrentNote()) {
+        const firstF = getActiveFolders()[0];
+        const firstN = firstF ? getFolderNotes(firstF.id)[0] : null;
+        state.activeNoteId = firstN ? firstN.id : null;
+      }
+    }
+
+    // Reordenamiento manual de carpetas (arriba/abajo o drag & drop)
+    function moveFolder(folderId, delta) {
+      const list = getActiveFolders();
+      const idx = list.findIndex((f) => f.id === folderId);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= list.length) return;
+      const [item] = list.splice(idx, 1);
+      list.splice(target, 0, item);
+      const now = Date.now();
+      list.forEach((f, i) => { f.order = i; f.updatedAt = now; });
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    function reorderFolderTo(srcId, dstId, insertAfter) {
+      if (srcId === dstId) return;
+      const list = getActiveFolders();
+      const sIdx = list.findIndex((f) => f.id === srcId);
+      if (sIdx < 0) return;
+      const [item] = list.splice(sIdx, 1);
+      let dIdx = list.findIndex((f) => f.id === dstId);
+      if (dIdx < 0) dIdx = list.length;
+      else if (insertAfter) dIdx++;
+      list.splice(dIdx, 0, item);
+      const now = Date.now();
+      list.forEach((f, i) => { f.order = i; f.updatedAt = now; });
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    // Reordenamiento manual de notas (arriba/abajo o drag & drop entre carpetas)
+    function moveNoteStep(noteId, delta) {
+      const note = state.notes.find((n) => n.id === noteId && !n.deleted);
+      if (!note) return;
+      const list = getFolderNotes(note.folderId);
+      const idx = list.findIndex((n) => n.id === noteId);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= list.length) return;
+      const [item] = list.splice(idx, 1);
+      list.splice(target, 0, item);
+      const now = Date.now();
+      list.forEach((n, i) => { n.order = i; n.updatedAt = now; });
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    function moveNoteTo(srcNoteId, dstFolderId, dstNoteId = null, insertAfter = false) {
+      const note = state.notes.find((n) => n.id === srcNoteId && !n.deleted);
+      if (!note) return;
+      if (srcNoteId === dstNoteId) return;
+      const now = Date.now();
+      const oldFolderId = note.folderId;
+      note.folderId = dstFolderId;
+
+      const list = getFolderNotes(dstFolderId).filter((n) => n.id !== srcNoteId);
+      if (dstNoteId) {
+        let dIdx = list.findIndex((n) => n.id === dstNoteId);
+        if (dIdx < 0) list.push(note);
+        else list.splice(insertAfter ? dIdx + 1 : dIdx, 0, note);
+      } else {
+        list.push(note);
+      }
+      list.forEach((n, i) => { n.order = i; n.updatedAt = now; });
+
+      if (oldFolderId !== dstFolderId) {
+        getFolderNotes(oldFolderId).forEach((n, i) => { n.order = i; n.updatedAt = now; });
+      }
+      state.collapsedFolders[dstFolderId] = false;
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    function createFolder(name = '') {
+      const fName = name || prompt('Nombre de la nueva carpeta:');
+      if (!fName || !fName.trim()) return null;
+      const list = getActiveFolders();
+      const folder = {
+        id: uid('fld'),
+        name: fName.trim(),
+        order: list.length,
+        updatedAt: Date.now(),
+        deleted: false
+      };
+      state.folders.push(folder);
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+      return folder;
+    }
+
+    function createNote(folderId = null, title = 'Nueva nota', content = '<p><br></p>') {
+      let targetFolderId = folderId;
+      if (!targetFolderId) {
+        const cur = getCurrentNote();
+        targetFolderId = cur ? cur.folderId : (getActiveFolders()[0] && getActiveFolders()[0].id);
+      }
+      if (!targetFolderId) {
+        const f = createFolder('General');
+        targetFolderId = f.id;
+      }
+      const existing = getFolderNotes(targetFolderId);
+      const note = {
+        id: uid('not'),
+        folderId: targetFolderId,
+        title: title,
+        content: content,
+        plainText: '',
+        order: existing.length,
+        updatedAt: Date.now(),
+        deleted: false
+      };
+      state.notes.push(note);
+      state.collapsedFolders[targetFolderId] = false;
+      state.dirty = true;
+      openNote(note.id, true);
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+      return note;
+    }
+
+    function openNote(noteId, focusTitle = false) {
+      const note = state.notes.find((n) => n.id === noteId && !n.deleted);
+      if (!note) return;
+      state.activeNoteId = note.id;
+      titleInput.value = note.title;
+      hydrateEditor(note.content);
+      undoStack = [{ title: note.title, content: serializeEditor() }];
+      redoStack = [];
+      updateLinkedFileBadge();
+      renderSidebar();
+      saveLocal();
+      if (!document.body.classList.contains('sidebar-pinned')) {
+        document.body.classList.remove('sidebar-open');
+      }
+      if (focusTitle) {
+        titleInput.focus();
+        titleInput.select();
+      } else {
+        editor.focus();
+      }
+    }
+
+    function deleteFolder(folderId) {
+      const folder = state.folders.find((f) => f.id === folderId);
+      if (!folder) return;
+      const notesIn = getFolderNotes(folderId);
+      const msg = notesIn.length
+        ? `¿Eliminar la carpeta "${folder.name}" y sus ${notesIn.length} nota(s)?`
+        : `¿Eliminar la carpeta "${folder.name}"?`;
+      if (!confirm(msg)) return;
+      const now = Date.now();
+      folder.deleted = true;
+      folder.updatedAt = now;
+      notesIn.forEach((n) => { n.deleted = true; n.updatedAt = now; });
+      if (getActiveFolders().length === 0) {
+        state.folders.push({ id: uid('fld'), name: 'General', order: 0, updatedAt: now, deleted: false });
+      }
+      if (!getCurrentNote()) {
+        const anyNote = state.notes.find((n) => !n.deleted);
+        if (anyNote) openNote(anyNote.id);
+        else createNote(getActiveFolders()[0].id, 'Nueva nota');
+      }
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    function deleteNote(noteId) {
+      const note = state.notes.find((n) => n.id === noteId);
+      if (!note) return;
+      if (!confirm(`¿Eliminar la nota "${note.title}"?`)) return;
+      note.deleted = true;
+      note.updatedAt = Date.now();
+      linkedHandles.delete(noteId);
+      if (state.activeNoteId === noteId) {
+        const sib = getFolderNotes(note.folderId)[0] || state.notes.find((n) => !n.deleted);
+        if (sib) openNote(sib.id);
+        else createNote(note.folderId, 'Nueva nota');
+      }
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA BARRA LATERAL (CARPETAS + NOTAS + DRAG & DROP + ▲▼)
+    // =========================================================================
+    function renderSidebar() {
+      const tree = $('sb-tree');
+      const query = norm($('sb-search').value.trim());
+      $('sb-search-clear').classList.toggle('visible', query.length > 0);
+      tree.innerHTML = '';
+
+      const folders = getActiveFolders();
+      folders.forEach((folder, fIdx) => {
+        const allNotes = getFolderNotes(folder.id);
+        const folderMatches = !query || norm(folder.name).includes(query);
+        const visibleNotes = query
+          ? allNotes.filter((n) => folderMatches || norm(n.title).includes(query) || norm(n.plainText).includes(query))
+          : allNotes;
+
+        if (query && !folderMatches && visibleNotes.length === 0) return;
+
+        const block = document.createElement('div');
+        block.className = 'folder-block' + (!query && state.collapsedFolders[folder.id] ? ' collapsed' : '');
+        block.dataset.folderId = folder.id;
+
+        const row = document.createElement('div');
+        row.className = 'folder-row';
+        row.draggable = !query;
+
+        const chev = document.createElement('span');
+        chev.className = 'folder-chev';
+        chev.textContent = '▾';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'folder-name';
+        nameEl.textContent = folder.name;
+        nameEl.title = folder.name;
+
+        const cnt = document.createElement('span');
+        cnt.className = 'folder-count';
+        cnt.textContent = String(allNotes.length);
+
+        const acts = document.createElement('div');
+        acts.className = 'row-actions';
+
+        const mkMini = (txt, title, cls, fn) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mini-btn' + (cls ? ' ' + cls : '');
+          b.textContent = txt;
+          b.title = title;
+          b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+          return b;
+        };
+
+        if (!query) {
+          if (fIdx > 0) acts.appendChild(mkMini('▲', 'Subir carpeta', '', () => moveFolder(folder.id, -1)));
+          if (fIdx < folders.length - 1) acts.appendChild(mkMini('▼', 'Bajar carpeta', '', () => moveFolder(folder.id, 1)));
+        }
+        acts.appendChild(mkMini('+', 'Nueva nota en esta carpeta', '', () => createNote(folder.id, 'Nueva nota')));
+        acts.appendChild(mkMini('✎', 'Renombrar carpeta', '', () => openRenameModal('folder', folder.id)));
+        acts.appendChild(mkMini('×', 'Eliminar carpeta', 'del', () => deleteFolder(folder.id)));
+
+        row.append(chev, nameEl, cnt, acts);
+        row.addEventListener('click', () => {
+          state.collapsedFolders[folder.id] = !state.collapsedFolders[folder.id];
+          saveLocal();
+          renderSidebar();
+        });
+
+        // Drag & Drop de carpetas y soltar notas sobre carpetas
+        row.addEventListener('dragstart', (e) => {
+          dragPayload = { type: 'folder', id: folder.id };
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', 'folder:' + folder.id);
+        });
+        row.addEventListener('dragover', (e) => {
+          if (!dragPayload) return;
+          e.preventDefault();
+          block.classList.remove('drag-over-folder', 'drag-above', 'drag-below');
+          if (dragPayload.type === 'note') {
+            block.classList.add('drag-over-folder');
+          } else if (dragPayload.type === 'folder' && dragPayload.id !== folder.id) {
+            const rect = row.getBoundingClientRect();
+            block.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drag-above' : 'drag-below');
+          }
+        });
+        row.addEventListener('dragleave', () => {
+          block.classList.remove('drag-over-folder', 'drag-above', 'drag-below');
+        });
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const wasBelow = block.classList.contains('drag-below');
+          block.classList.remove('drag-over-folder', 'drag-above', 'drag-below');
+          if (!dragPayload) return;
+          if (dragPayload.type === 'note') {
+            moveNoteTo(dragPayload.id, folder.id);
+          } else if (dragPayload.type === 'folder') {
+            reorderFolderTo(dragPayload.id, folder.id, wasBelow);
+          }
+          dragPayload = null;
+        });
+
+        const nList = document.createElement('div');
+        nList.className = 'notes-list';
+
+        visibleNotes.forEach((note, nIdx) => {
+          const nRow = document.createElement('div');
+          nRow.className = 'note-row' + (note.id === state.activeNoteId ? ' active' : '');
+          nRow.draggable = !query;
+
+          const hasTable = note.content && note.content.includes('excel-table-wrap');
+          const icon = document.createElement('span');
+          icon.className = 'note-icon';
+          icon.textContent = hasTable ? '📊' : '📄';
+
+          const nTitle = document.createElement('span');
+          nTitle.className = 'note-title-text';
+          nTitle.textContent = note.title || 'Sin título';
+          nTitle.title = note.title || 'Sin título';
+
+          const nActs = document.createElement('div');
+          nActs.className = 'row-actions';
+          if (!query) {
+            if (nIdx > 0) nActs.appendChild(mkMini('▲', 'Subir nota', '', () => moveNoteStep(note.id, -1)));
+            if (nIdx < visibleNotes.length - 1) nActs.appendChild(mkMini('▼', 'Bajar nota', '', () => moveNoteStep(note.id, 1)));
+          }
+          nActs.appendChild(mkMini('✎', 'Renombrar o mover nota', '', () => openRenameModal('note', note.id)));
+          nActs.appendChild(mkMini('×', 'Eliminar nota', 'del', () => deleteNote(note.id)));
+
+          nRow.append(icon, nTitle, nActs);
+          nRow.addEventListener('click', () => openNote(note.id));
+
+          nRow.addEventListener('dragstart', (e) => {
+            e.stopPropagation();
+            dragPayload = { type: 'note', id: note.id };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', 'note:' + note.id);
+          });
+          nRow.addEventListener('dragover', (e) => {
+            if (!dragPayload || dragPayload.type !== 'note' || dragPayload.id === note.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+            nRow.classList.remove('drag-above', 'drag-below');
+            const rect = nRow.getBoundingClientRect();
+            nRow.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drag-above' : 'drag-below');
+          });
+          nRow.addEventListener('dragleave', () => nRow.classList.remove('drag-above', 'drag-below'));
+          nRow.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const after = nRow.classList.contains('drag-below');
+            nRow.classList.remove('drag-above', 'drag-below');
+            if (dragPayload && dragPayload.type === 'note') {
+              moveNoteTo(dragPayload.id, folder.id, note.id, after);
+            }
+            dragPayload = null;
+          });
+
+          nList.appendChild(nRow);
+        });
+
+        block.append(row, nList);
+        tree.appendChild(block);
+      });
+    }
+
+    // =========================================================================
+    // HISTORIAL UNDO / REDO Y ACTUALIZACIÓN DEL EDITOR
+    // =========================================================================
+    function pushHistorySnapshot() {
+      if (isRestoringHistory) return;
+      const snap = { title: titleInput.value, content: serializeEditor() };
+      const last = undoStack[undoStack.length - 1];
+      if (last && last.content === snap.content && last.title === snap.title) return;
+      undoStack.push(snap);
+      if (undoStack.length > 80) undoStack.shift();
+      redoStack = [];
+    }
+
+    function performUndo() {
+      if (undoStack.length <= 1) return false;
+      isRestoringHistory = true;
+      const current = undoStack.pop();
+      redoStack.push(current);
+      const prev = undoStack[undoStack.length - 1];
+      titleInput.value = prev.title;
+      hydrateEditor(prev.content);
+      isRestoringHistory = false;
+      saveCurrentNoteFromDom(false);
+      return true;
+    }
+
+    function performRedo() {
+      if (redoStack.length === 0) return false;
+      isRestoringHistory = true;
+      const next = redoStack.pop();
+      undoStack.push(next);
+      titleInput.value = next.title;
+      hydrateEditor(next.content);
+      isRestoringHistory = false;
+      saveCurrentNoteFromDom(false);
+      return true;
+    }
+
+    function saveCurrentNoteFromDom(recordHistoryImmediate = false) {
+      const note = getCurrentNote();
+      if (!note) return;
+      note.title = titleInput.value.trim() || 'Sin título';
+      note.content = serializeEditor();
+      note.plainText = editorToPlainText();
+      note.updatedAt = Date.now();
+      state.dirty = true;
+      saveLocal();
+      updateStats();
+      // Actualizar título en sidebar sin reconstruir todo el árbol en cada tecla
+      const activeTitleEl = document.querySelector('.note-row.active .note-title-text');
+      if (activeTitleEl) activeTitleEl.textContent = note.title;
+      if (recordHistoryImmediate) {
+        clearTimeout(historyTimer);
+        pushHistorySnapshot();
+      } else {
+        clearTimeout(historyTimer);
+        historyTimer = setTimeout(pushHistorySnapshot, 450);
+      }
+      scheduleAutoSync();
+    }
+
+    function onEditorMutated(immediateHistory = false) {
+      saveCurrentNoteFromDom(immediateHistory);
+    }
+
+    function updateStats() {
+      const txt = editorToPlainText();
+      const trimmed = txt.trim();
+      const words = trimmed ? trimmed.split(/\s+/).length : 0;
+      const chars = txt.length;
+      const lines = txt ? txt.split('\n').length : 1;
+      $('stat-words').textContent = words + ' pal.';
+      $('stat-chars').textContent = chars + ' car.';
+      $('stat-lines').textContent = lines + ' lín.';
+    }
+
+    // =========================================================================
+    // TEXTO INTELIGENTE (MARKDOWN RÁPIDO, TRANSFORMACIONES, CALCULADORA)
+    // =========================================================================
+    function handleSmartMarkdownOnSpace(e) {
+      const sel = window.getSelection();
+      if (!sel || !sel.isCollapsed || !sel.anchorNode || sel.anchorNode.nodeType !== Node.TEXT_NODE) return false;
+      if (sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('.excel-table-wrap, .checklist-item')) return false;
+
+      const textNode = sel.anchorNode;
+      const before = textNode.nodeValue.slice(0, sel.anchorOffset);
+      const after = textNode.nodeValue.slice(sel.anchorOffset);
+      let block = textNode.parentElement;
+      while (block && block !== editor && !['P', 'DIV', 'H1', 'H2', 'H3'].includes(block.tagName)) {
+        block = block.parentElement;
+      }
+
+      const replaceBlockWith = (el, focusTarget) => {
+        e.preventDefault();
+        if (block && block !== editor) {
+          block.replaceWith(el);
+        } else {
+          textNode.nodeValue = after;
+          editor.insertBefore(el, textNode);
+          if (!textNode.nodeValue) textNode.remove();
+        }
+        const range = document.createRange();
+        range.selectNodeContents(focusTarget || el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        onEditorMutated(true);
+        return true;
+      };
+
+      if (before === '[]' || before === '[ ]') {
+        const item = createChecklistEl(after, false);
+        return replaceBlockWith(item, item.querySelector('.checklist-text'));
+      }
+      if (before === '[x]' || before === '[X]') {
+        const item = createChecklistEl(after, true);
+        return replaceBlockWith(item, item.querySelector('.checklist-text'));
+      }
+      if (before === '#' || before === '##' || before === '###') {
+        const tag = 'H' + before.length;
+        const h = document.createElement(tag);
+        h.textContent = after;
+        return replaceBlockWith(h, h);
+      }
+      if (before === '-' || before === '*') {
+        e.preventDefault();
+        textNode.nodeValue = after;
+        document.execCommand('insertUnorderedList');
+        onEditorMutated(true);
+        return true;
+      }
+      if (before === '1.') {
+        e.preventDefault();
+        textNode.nodeValue = after;
+        document.execCommand('insertOrderedList');
+        onEditorMutated(true);
+        return true;
+      }
+      if (before === '---') {
+        e.preventDefault();
+        const hr = document.createElement('hr');
+        const p = document.createElement('p');
+        p.innerHTML = '<br>';
+        if (block && block !== editor) {
+          block.replaceWith(hr, p);
+        } else {
+          textNode.remove();
+          editor.append(hr, p);
+        }
+        const r = document.createRange();
+        r.setStart(p, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        onEditorMutated(true);
+        return true;
+      }
+      return false;
+    }
+
+    function insertTableAtCursor(initialData = null) {
+      const tableEl = createExcelTableElement(initialData);
+      const afterP = document.createElement('p');
+      afterP.innerHTML = '<br>';
+
+      const sel = window.getSelection();
+      let inserted = false;
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        let block = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+        while (block && block.parentElement !== editor) block = block.parentElement;
+        if (block && block.parentElement === editor) {
+          block.after(tableEl, afterP);
+          inserted = true;
+        }
+      }
+      if (!inserted) {
+        editor.append(tableEl, afterP);
+      }
+      const firstCell = tableEl.querySelector('td.xl-cell');
+      if (firstCell) firstCell.focus();
+      onEditorMutated(true);
+    }
+
+    function insertChecklistAtCursor() {
+      const item = createChecklistEl('', false);
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        let block = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+        while (block && block.parentElement !== editor) block = block.parentElement;
+        if (block && block.parentElement === editor) block.after(item);
+        else editor.appendChild(item);
+      } else {
+        editor.appendChild(item);
+      }
+      const txt = item.querySelector('.checklist-text');
+      if (txt) txt.focus();
+      onEditorMutated(true);
+    }
+
+    function insertDateTime() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      editor.focus();
+      document.execCommand('insertText', false, stamp);
+      onEditorMutated(true);
+    }
+
+    function getSelectedTextOrAll() {
+      const sel = window.getSelection();
+      const hasSel = sel && !sel.isCollapsed && editor.contains(sel.anchorNode);
+      return {
+        hasSel,
+        text: hasSel ? sel.toString() : editorToPlainText()
+      };
+    }
+
+    function replaceSelectionOrNote(newText, hasSel) {
+      if (hasSel) {
+        document.execCommand('insertText', false, newText);
+      } else {
+        hydrateEditor(plainTextToHtml(newText));
+      }
+      onEditorMutated(true);
+    }
+
+    function safeCalcExpression(raw) {
+      const ev = createTableEvaluator([['=' + raw]]);
+      const res = ev.evalCell(0, 0);
+      if (typeof res === 'string' && res.startsWith('#')) return null;
+      return res;
+    }
+
+    function runSmartAction(action) {
+      closePopovers();
+      if (action === 'datetime') return insertDateTime();
+      if (action === 'hr') {
+        editor.focus();
+        document.execCommand('insertHorizontalRule');
+        onEditorMutated(true);
+        return;
+      }
+      if (action === 'clear-fmt') {
+        editor.focus();
+        document.execCommand('removeFormat');
+        onEditorMutated(true);
+        showToast('Formato limpiado');
+        return;
+      }
+      if (action === 'calc') {
+        const { hasSel, text } = getSelectedTextOrAll();
+        const clean = text.trim();
+        if (!clean) return showToast('Selecciona una operación o lista de números');
+        // 1. Intentar evaluar expresión matemática directa (ej: (120 + 35,5) * 1,21)
+        const expr = clean.replace(/^=/, '').replace(/×/g, '*').replace(/÷/g, '/');
+        const direct = safeCalcExpression(expr);
+        if (direct !== null && /[\+\-\*\/\^\(\)]/.test(expr)) {
+          if (hasSel) {
+            document.execCommand('insertText', false, `${clean} = ${direct}`);
+            onEditorMutated(true);
+          }
+          return showToast(`Resultado: ${direct}`, 3500);
+        }
+        // 2. Si son varias líneas o números separados, sumarlos
+        const nums = clean.split(/[\n;\t]+/).map((s) => parseNumberLocale(s)).filter((n) => !Number.isNaN(n));
+        if (nums.length >= 2) {
+          const sum = formatDisplayNumber(nums.reduce((a, b) => a + b, 0));
+          const avg = formatDisplayNumber(nums.reduce((a, b) => a + b, 0) / nums.length);
+          if (hasSel) {
+            document.execCommand('insertText', false, `${clean}\nSuma = ${sum}`);
+            onEditorMutated(true);
+          }
+          return showToast(`Suma (${nums.length} nums): ${sum} | Promedio: ${avg}`, 4000);
+        }
+        return showToast('No se detectó una operación válida (ej: 45*1.21)');
+      }
+
+      const { hasSel, text } = getSelectedTextOrAll();
+      if (!text.trim()) return;
+      let out = text;
+
+      if (action === 'upper') out = text.toUpperCase();
+      else if (action === 'lower') out = text.toLowerCase();
+      else if (action === 'title') {
+        out = text.toLowerCase().replace(/(^|[\s\n])([a-záéíóúñü])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+      } else if (action === 'sentence') {
+        out = text.toLowerCase().replace(/(^\s*|[.!?]\s+|\n\s*)([a-záéíóúñü])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+      } else if (action === 'sort-asc') {
+        out = text.split('\n').sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).join('\n');
+      } else if (action === 'sort-desc') {
+        out = text.split('\n').sort((a, b) => b.localeCompare(a, 'es', { numeric: true })).join('\n');
+      } else if (action === 'dedupe') {
+        const seen = new Set();
+        out = text.split('\n').filter((l) => {
+          const k = l.trim();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }).join('\n');
+      } else if (action === 'trim-empty') {
+        out = text.split('\n').filter((l) => l.trim() !== '').join('\n');
+      }
+
+      replaceSelectionOrNote(out, hasSel);
+      showToast('Texto transformado (Ctrl+Z para deshacer)');
+    }
+
+    function convertSelectionToTable() {
+      closePopovers();
+      const { hasSel, text } = getSelectedTextOrAll();
+      const lines = text.trim().split('\n').filter((l) => l.trim() !== '');
+      if (lines.length === 0) return insertTableAtCursor();
+      const sep = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') ? ';' : (lines[0].includes('|') ? '|' : ','));
+      const rows = lines
+        .filter((l) => !/^\|?[\s\-:]+\|?$/.test(l.trim()))
+        .map((l) => {
+          let parts = l.split(sep).map((x) => x.trim());
+          if (sep === '|' && parts[0] === '') parts.shift();
+          if (sep === '|' && parts[parts.length - 1] === '') parts.pop();
+          return parts;
+        });
+      if (hasSel) document.execCommand('delete');
+      insertTableAtCursor({ headerRow: true, rows });
+      showToast('Convertido a Tabla Excel');
+    }
+
+    function duplicateCurrentBlock() {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) return;
+      let block = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+      while (block && block.parentElement !== editor) block = block.parentElement;
+      if (!block || block === editor) return;
+      const clone = block.cloneNode(true);
+      block.after(clone);
+      if (clone.classList.contains('checklist-item')) wireChecklistItem(clone);
+      if (clone.classList.contains('excel-table-wrap')) {
+        let parsed = null;
+        try { parsed = JSON.parse(clone.dataset.table || 'null'); } catch (_) {}
+        clone.replaceWith(createExcelTableElement(parsed));
+      }
+      onEditorMutated(true);
+    }
+
+    function moveCurrentBlock(dir) {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) return;
+      let block = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+      while (block && block.parentElement !== editor) block = block.parentElement;
+      if (!block || block === editor) return;
+      if (dir < 0 && block.previousElementSibling) {
+        block.previousElementSibling.before(block);
+      } else if (dir > 0 && block.nextElementSibling) {
+        block.nextElementSibling.after(block);
+      } else return;
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      onEditorMutated(true);
+    }
+
+    // =========================================================================
+    // BUSCAR Y REEMPLAZAR (CTRL+F / CTRL+H)
+    // =========================================================================
+    function openFindBar(focusReplace = false) {
+      const bar = $('find-bar');
+      bar.classList.add('open');
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+        const s = sel.toString().trim();
+        if (s && !s.includes('\n')) $('find-input').value = s;
+      }
+      if (focusReplace) $('replace-input').focus();
+      else {
+        $('find-input').focus();
+        $('find-input').select();
+      }
+      runFind(false);
+    }
+
+    function closeFindBar() {
+      $('find-bar').classList.remove('open');
+      findMatches = [];
+      findIndex = -1;
+      editor.focus();
+    }
+
+    function collectFindMatches() {
+      const query = $('find-input').value;
+      const cs = $('find-case').classList.contains('active');
+      findMatches = [];
+      if (!query) {
+        $('find-count').textContent = '0 / 0';
+        return;
+      }
+      const needle = cs ? query : query.toLowerCase();
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+          if (node.parentElement && node.parentElement.closest('.xl-bar, th')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      let node;
+      while ((node = walker.nextNode())) {
+        const hay = cs ? node.nodeValue : node.nodeValue.toLowerCase();
+        let start = 0;
+        while ((start = hay.indexOf(needle, start)) !== -1) {
+          findMatches.push({ node, start, end: start + query.length });
+          start += query.length;
+        }
+      }
+    }
+
+    function selectMatchAt(idx) {
+      if (!findMatches.length) {
+        $('find-count').textContent = '0 / 0';
+        return;
+      }
+      findIndex = ((idx % findMatches.length) + findMatches.length) % findMatches.length;
+      const m = findMatches[findIndex];
+      const range = document.createRange();
+      range.setStart(m.node, m.start);
+      range.setEnd(m.node, m.end);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const el = m.node.parentElement;
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      $('find-count').textContent = `${findIndex + 1} / ${findMatches.length}`;
+    }
+
+    function runFind(step = false, dir = 1) {
+      collectFindMatches();
+      if (!findMatches.length) {
+        findIndex = -1;
+        $('find-count').textContent = '0 / 0';
+        return;
+      }
+      if (step) selectMatchAt(findIndex + dir);
+      else selectMatchAt(0);
+    }
+
+    function replaceOne() {
+      if (findIndex < 0 || !findMatches[findIndex]) runFind(false);
+      if (findIndex < 0 || !findMatches[findIndex]) return;
+      const m = findMatches[findIndex];
+      const rep = $('replace-input').value;
+      m.node.nodeValue = m.node.nodeValue.slice(0, m.start) + rep + m.node.nodeValue.slice(m.end);
+      onEditorMutated(true);
+      runFind(false);
+    }
+
+    function replaceAll() {
+      collectFindMatches();
+      if (!findMatches.length) return showToast('Sin coincidencias');
+      const rep = $('replace-input').value;
+      const count = findMatches.length;
+      // Reemplazar desde el final para no desplazar índices en el mismo nodo
+      for (let i = findMatches.length - 1; i >= 0; i--) {
+        const m = findMatches[i];
+        m.node.nodeValue = m.node.nodeValue.slice(0, m.start) + rep + m.node.nodeValue.slice(m.end);
+      }
+      onEditorMutated(true);
+      runFind(false);
+      showToast(`Reemplazadas ${count} coincidencias`);
+    }
+
+    // =========================================================================
+    // COMPATIBILIDAD TOTAL CON ARCHIVOS .TXT / .MD / .CSV
+    // =========================================================================
+    function updateLinkedFileBadge() {
+      const note = getCurrentNote();
+      const info = note ? linkedHandles.get(note.id) : null;
+      const badge = $('local-file-badge');
+      if (info) {
+        $('local-file-name').textContent = info.name;
+        badge.classList.add('visible');
+      } else {
+        badge.classList.remove('visible');
+      }
+    }
+
+    async function importTextAsNote(fileName, text, fileHandle = null) {
+      const baseTitle = fileName.replace(/\.(txt|md|log|csv)$/i, '') || 'Archivo';
+      const isCsv = /\.csv$/i.test(fileName);
+      let html = '';
+      if (isCsv) {
+        const lines = text.replace(/\r\n/g, '\n').trim().split('\n').filter(Boolean);
+        const sep = lines[0] && lines[0].includes(';') ? ';' : ',';
+        const rows = lines.map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, '')));
+        html = `<div class="excel-table-wrap" data-table='${escHtml(JSON.stringify({ headerRow: true, rows }))}'></div><p><br></p>`;
+      } else {
+        html = plainTextToHtml(text);
+      }
+      const note = createNote(null, baseTitle, html);
+      if (fileHandle) {
+        linkedHandles.set(note.id, { handle: fileHandle, name: fileName });
+        updateLinkedFileBadge();
+      }
+      showToast(`Abierto: ${fileName}`);
+    }
+
+    async function openTxtFile() {
+      closePopovers();
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            multiple: false,
+            types: [{ description: 'Archivos de texto', accept: { 'text/plain': ['.txt', '.md', '.csv', '.log'] } }]
+          });
+          const file = await handle.getFile();
+          const text = await file.text();
+          await importTextAsNote(file.name, text, handle);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      $('txt-file-input').click();
+    }
+
+    async function saveToLinkedTxt() {
+      const note = getCurrentNote();
+      if (!note) return false;
+      const info = linkedHandles.get(note.id);
+      if (!info || !info.handle) return false;
+      try {
+        const writable = await info.handle.createWritable();
+        await writable.write(editorToPlainText());
+        await writable.close();
+        showToast(`Guardado en ${info.name}`);
+        return true;
+      } catch (err) {
+        showToast('No se pudo escribir en el archivo local: ' + err.message);
+        return false;
+      }
+    }
+
+    function exportNoteAsTxt() {
+      closePopovers();
+      const note = getCurrentNote();
+      if (!note) return;
+      const text = editorToPlainText();
+      const safeName = (note.title || 'nota').replace(/[\\/:*?"<>|]/g, '_') + '.txt';
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = safeName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Exportado: ${safeName}`);
+    }
+
+    // Soporte Windows PWA "Abrir con -> Mi Bloc Pro"
+    if ('launchQueue' in window && window.launchQueue.setConsumer) {
+      window.launchQueue.setConsumer(async (launchParams) => {
+        if (!launchParams.files || !launchParams.files.length) return;
+        for (const handle of launchParams.files) {
+          try {
+            const file = await handle.getFile();
+            const text = await file.text();
+            await importTextAsNote(file.name, text, handle);
+          } catch (_) {}
+        }
+      });
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN CON GOOGLE SHEETS (APPS SCRIPT)
+    // =========================================================================
+    function updateSyncIndicators(status = null, msg = null) {
+      const a = getAuth();
+      const dots = [$('top-sync-dot'), $('sb-sync-dot')];
+      let cls = '';
+      let label = msg;
+
+      if (status === 'syncing') {
+        cls = 'syncing';
+        label = label || 'Sincronizando...';
+      } else if (status === 'error') {
+        cls = 'error';
+        label = label || 'Error de sync';
+      } else if (a.mode !== 'cloud') {
+        cls = '';
+        label = label || 'Solo local';
+      } else if (state.dirty) {
+        cls = 'dirty';
+        label = label || 'Cambios sin subir';
+      } else {
+        cls = 'synced';
+        const d = state.lastSyncAt ? new Date(state.lastSyncAt) : null;
+        const hhmm = d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+        label = label || (hhmm ? `Sincronizado ${hhmm}` : 'Sincronizado');
+      }
+
+      dots.forEach((el) => { el.className = 'sync-dot' + (cls ? ' ' + cls : ''); });
+      $('stat-sync-msg').textContent = label;
+      $('sb-profile-name').textContent = a.mode === 'cloud'
+        ? (a.perfil + (a.guest ? ' (inv.)' : ''))
+        : 'Modo local';
+    }
+
+    function scheduleAutoSync() {
+      const a = getAuth();
+      if (!prefs.autoSync || a.mode !== 'cloud') return;
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        if (state.dirty && !isSyncing && navigator.onLine) sincronizar(true);
+      }, 3800);
+    }
+
+    async function sincronizar(silent = false) {
+      const a = getAuth();
+      if (a.mode !== 'cloud') {
+        if (!silent) openAuthModal();
+        return;
+      }
+      const url = resolverUrl(a.server);
+      if (!url || !a.perfil || !a.pin) {
+        if (!silent) openAuthModal();
+        return;
+      }
+      if (isSyncing) return;
+
+      isSyncing = true;
+      updateSyncIndicators('syncing');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sync',
+            perfil: a.perfil,
+            pin: a.pin,
+            folders: state.folders,
+            notes: state.notes,
+            lastSyncAt: state.lastSyncAt
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Error al sincronizar');
+
+        const activeBefore = state.activeNoteId;
+        const activeBeforeNote = getCurrentNote();
+        const prevContent = activeBeforeNote ? activeBeforeNote.content : '';
+
+        if (Array.isArray(data.folders)) state.folders = data.folders;
+        if (Array.isArray(data.notes)) state.notes = data.notes;
+        state.lastSyncAt = Number(data.serverTime) || Date.now();
+        state.dirty = false;
+
+        if (getActiveFolders().length === 0) {
+          state.folders.push({ id: uid('fld'), name: 'General', order: 0, updatedAt: Date.now(), deleted: false });
+        }
+        const stillExists = state.notes.find((n) => n.id === activeBefore && !n.deleted);
+        if (stillExists) {
+          state.activeNoteId = stillExists.id;
+          // Solo rehidratar editor si cambió desde otro dispositivo y el usuario no está escribiendo
+          if (stillExists.content !== prevContent) {
+            titleInput.value = stillExists.title;
+            hydrateEditor(stillExists.content);
+          }
+        } else {
+          const first = state.notes.find((n) => !n.deleted);
+          if (first) openNote(first.id);
+          else createNote(getActiveFolders()[0].id, 'Nueva nota');
+        }
+
+        saveLocal();
+        renderSidebar();
+        updateSyncIndicators('synced');
+        if (data.conflicts && data.conflicts.length) {
+          showToast(`Conflicto resuelto creando copia: ${data.conflicts.join(', ')}`, 4500);
+        } else if (!silent) {
+          showToast('☁ Sincronizado con Google Sheets');
+        }
+      } catch (err) {
+        updateSyncIndicators('error', 'Sin conexión / error');
+        if (!silent) showToast('Error sync: ' + err.message, 3500);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // =========================================================================
+    // MODAL DE AUTENTICACIÓN / NUBE
+    // =========================================================================
+    let authTabMode = 'login';
+    function openAuthModal() {
+      closePopovers();
+      const a = getAuth();
+      $('auth-server').value = a.server || (SERVIDORES.NOTAS ? 'notas' : '');
+      $('auth-profile').value = a.perfil || 'Principal';
+      $('auth-pin').value = a.pin || '';
+      $('auth-guest').checked = a.guest;
+      $('auth-err').classList.remove('show');
+      $('auth-logout-btn').style.display = a.mode === 'cloud' ? 'inline-flex' : 'none';
+      setAuthTab('login');
+      $('auth-modal').showModal();
+    }
+
+    function setAuthTab(mode) {
+      authTabMode = mode;
+      $('tab-login').classList.toggle('active', mode === 'login');
+      $('tab-register').classList.toggle('active', mode === 'register');
+      $('auth-submit-btn').textContent = mode === 'login' ? 'Conectar' : 'Crear y conectar';
+    }
+
+    async function submitAuth() {
+      const server = $('auth-server').value.trim();
+      const perfil = $('auth-profile').value.trim();
+      const pin = $('auth-pin').value.trim();
+      const guest = $('auth-guest').checked;
+      const errEl = $('auth-err');
+      errEl.classList.remove('show');
+
+      const url = resolverUrl(server);
+      if (!url) {
+        errEl.textContent = 'Pega tu URL /exec de Google Apps Script (o configura tu clave corta en SERVIDORES).';
+        errEl.classList.add('show');
+        return;
+      }
+      if (!perfil || !pin) {
+        errEl.textContent = 'Introduce tu nombre de perfil y contraseña.';
+        errEl.classList.add('show');
+        return;
+      }
+
+      const btn = $('auth-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Comprobando...';
+      try {
+        let data;
+        if (authTabMode === 'register') {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'register', perfil, pin })
+          });
+          data = await res.json();
+        } else {
+          const q = `${url}?action=login&perfil=${encodeURIComponent(perfil)}&pin=${encodeURIComponent(pin)}`;
+          const res = await fetch(q);
+          data = await res.json();
+        }
+
+        if (!data.ok) throw new Error(data.error || 'No se pudo conectar');
+
+        // Guardar credenciales
+        if (guest) {
+          sessionStorage.setItem('bp_guest', '1');
+          sessionStorage.setItem('bp_mode', 'cloud');
+          sessionStorage.setItem('bp_server', server);
+          sessionStorage.setItem('bp_perfil', data.perfil || perfil);
+          sessionStorage.setItem('bp_pin', pin);
+        } else {
+          sessionStorage.removeItem('bp_guest');
+          localStorage.setItem('bp_mode', 'cloud');
+          localStorage.setItem('bp_server', server);
+          localStorage.setItem('bp_perfil', data.perfil || perfil);
+          localStorage.setItem('bp_pin', pin);
+        }
+
+        $('auth-modal').close();
+
+        if (Array.isArray(data.folders) && data.folders.length > 0) {
+          state.folders = data.folders;
+          state.notes = data.notes || [];
+          state.lastSyncAt = Number(data.serverTime) || Date.now();
+          state.dirty = false;
+          const first = state.notes.find((n) => !n.deleted);
+          if (first) openNote(first.id);
+          else createNote(getActiveFolders()[0].id, 'Nueva nota');
+          saveLocal();
+          renderSidebar();
+        } else {
+          // Perfil nuevo o nube vacía: subir notas locales actuales
+          state.dirty = true;
+          await sincronizar(false);
+        }
+
+        updateSyncIndicators();
+        showToast(`☁ Conectado como ${data.perfil || perfil}`);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.add('show');
+      } finally {
+        btn.disabled = false;
+        setAuthTab(authTabMode);
+      }
+    }
+
+    // =========================================================================
+    // MODAL RENOMBRAR / MOVER
+    // =========================================================================
+    let renameCtx = null;
+    function openRenameModal(type, id) {
+      renameCtx = { type, id };
+      if (type === 'folder') {
+        const f = state.folders.find((x) => x.id === id);
+        if (!f) return;
+        $('rename-title').textContent = 'Renombrar carpeta';
+        $('rename-input').value = f.name;
+        $('rename-folder-wrap').style.display = 'none';
+      } else {
+        const n = state.notes.find((x) => x.id === id);
+        if (!n) return;
+        $('rename-title').textContent = 'Renombrar o mover nota';
+        $('rename-input').value = n.title;
+        const sel = $('rename-folder-select');
+        sel.innerHTML = '';
+        getActiveFolders().forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = f.name;
+          if (f.id === n.folderId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        $('rename-folder-wrap').style.display = 'flex';
+      }
+      $('rename-modal').showModal();
+      $('rename-input').focus();
+      $('rename-input').select();
+    }
+
+    function applyRenameModal() {
+      if (!renameCtx) return;
+      const val = $('rename-input').value.trim();
+      if (!val) return;
+      if (renameCtx.type === 'folder') {
+        const f = state.folders.find((x) => x.id === renameCtx.id);
+        if (f) { f.name = val; f.updatedAt = Date.now(); }
+      } else {
+        const n = state.notes.find((x) => x.id === renameCtx.id);
+        if (n) {
+          n.title = val;
+          n.updatedAt = Date.now();
+          const newF = $('rename-folder-select').value;
+          if (newF && newF !== n.folderId) moveNoteTo(n.id, newF);
+          if (n.id === state.activeNoteId) titleInput.value = val;
+        }
+      }
+      state.dirty = true;
+      saveLocal();
+      renderSidebar();
+      scheduleAutoSync();
+      $('rename-modal').close();
+    }
+
+    // =========================================================================
+    // INTERFAZ ADAPTATIVA (VENTANA PEQUEÑA PC / PANTALLA ANCHA / MÓVIL)
+    // =========================================================================
+    function applyPrefs() {
+      document.body.classList.remove('theme-light', 'theme-sepia');
+      if (prefs.theme === 'light') document.body.classList.add('theme-light');
+      else if (prefs.theme === 'sepia') document.body.classList.add('theme-sepia');
+
+      document.body.classList.toggle('font-mono', prefs.mono);
+      document.body.classList.toggle('zen-mode', prefs.zen);
+      document.documentElement.style.setProperty('--editor-font-size', prefs.fontSize + 'px');
+      document.documentElement.style.setProperty('--sidebar-w', prefs.sidebarW + 'px');
+
+      const canPin = window.innerWidth >= 860;
+      const pinnedNow = prefs.pinned && canPin;
+      document.body.classList.toggle('sidebar-pinned', pinnedNow);
+      if (pinnedNow) document.body.classList.add('sidebar-open');
+      $('btn-pin-sidebar').classList.toggle('active', prefs.pinned);
+      $('btn-zen').classList.toggle('active', prefs.zen);
+      $('btn-font-mono').style.color = prefs.mono ? 'var(--accent)' : '';
+
+      const themeNames = { dark: 'Oscuro', light: 'Claro', sepia: 'Sepia' };
+      $('sm-theme-val').textContent = themeNames[prefs.theme] || 'Oscuro';
+      $('sm-mono-val').textContent = prefs.mono ? 'ON' : 'OFF';
+      $('sm-autosync-val').textContent = prefs.autoSync ? 'ON' : 'OFF';
+
+      localStorage.setItem('bp_theme', prefs.theme);
+      localStorage.setItem('bp_mono', prefs.mono ? '1' : '0');
+      localStorage.setItem('bp_fontsize', String(prefs.fontSize));
+      localStorage.setItem('bp_autosync', prefs.autoSync ? '1' : '0');
+      localStorage.setItem('bp_pinned', prefs.pinned ? '1' : '0');
+      localStorage.setItem('bp_sidebar_w', String(prefs.sidebarW));
+    }
+
+    function toggleSidebar() {
+      if (document.body.classList.contains('sidebar-pinned')) {
+        prefs.pinned = false;
+        document.body.classList.remove('sidebar-pinned', 'sidebar-open');
+        applyPrefs();
+      } else {
+        document.body.classList.toggle('sidebar-open');
+      }
+    }
+
+    function closePopovers() {
+      document.querySelectorAll('.popover-menu.open').forEach((m) => m.classList.remove('open'));
+    }
+
+    function openPopover(menuEl, anchorBtn) {
+      const wasOpen = menuEl.classList.contains('open');
+      closePopovers();
+      if (wasOpen) return;
+      menuEl.classList.add('open');
+      const r = anchorBtn.getBoundingClientRect();
+      const mw = menuEl.offsetWidth || 220;
+      const mh = menuEl.offsetHeight || 200;
+      let left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
+      let top = r.bottom + 5;
+      if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 5);
+      menuEl.style.left = left + 'px';
+      menuEl.style.top = top + 'px';
+    }
+
+    // =========================================================================
+    // ATAJOS DE TECLADO UNIVERSALES (CTRL+A REAL, CTRL+S, CTRL+F, F5, ETC.)
+    // =========================================================================
+    document.addEventListener('keydown', async (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      const activeEl = document.activeElement;
+      const inInput = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+      const inCell = activeEl && activeEl.classList && activeEl.classList.contains('xl-cell');
+
+      // ESC: cerrar menús o barra buscar
+      if (e.key === 'Escape') {
+        closePopovers();
+        if ($('find-bar').classList.contains('open')) closeFindBar();
+        return;
+      }
+
+      // F5: insertar fecha y hora (como el Bloc de notas clásico, sin recargar la página)
+      if (e.key === 'F5' && !mod) {
+        e.preventDefault();
+        insertDateTime();
+        return;
+      }
+
+      // CTRL + A: Seleccionar todo REAL dentro del editor (y en celdas: 1x celda, 2x nota)
+      if (mod && key === 'a' && !inInput) {
+        e.preventDefault();
+        const sel = window.getSelection();
+        if (inCell) {
+          const allCellSelected = sel.toString() === activeEl.textContent && activeEl.textContent.length > 0;
+          if (!allCellSelected) {
+            const r = document.createRange();
+            r.selectNodeContents(activeEl);
+            sel.removeAllRanges();
+            sel.addRange(r);
+            return;
+          }
+          activeEl.blur();
+        }
+        editor.focus();
+        sel.selectAllChildren(editor);
+        return;
+      }
+
+      // CTRL + S: Guardar local + .txt vinculado + sincronizar
+      if (mod && key === 's') {
+        e.preventDefault();
+        saveCurrentNoteFromDom(true);
+        const savedDisk = await saveToLinkedTxt();
+        if (getAuth().mode === 'cloud') {
+          await sincronizar(false);
+        } else if (!savedDisk) {
+          showToast('Guardado en local');
+        }
+        return;
+      }
+
+      // CTRL + O: Abrir .txt
+      if (mod && key === 'o') {
+        e.preventDefault();
+        openTxtFile();
+        return;
+      }
+
+      // CTRL + N: Nueva nota
+      if (mod && key === 'n') {
+        e.preventDefault();
+        createNote(null, 'Nueva nota');
+        return;
+      }
+
+      // CTRL + F / CTRL + H: Buscar y Reemplazar
+      if (mod && key === 'f') {
+        e.preventDefault();
+        openFindBar(false);
+        return;
+      }
+      if (mod && key === 'h') {
+        e.preventDefault();
+        openFindBar(true);
+        return;
+      }
+
+      // CTRL + \ : Mostrar/ocultar barra lateral
+      if (mod && (e.key === '\\' || e.code === 'Backslash')) {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
+
+      // CTRL + + / - : Tamaño de fuente
+      if (mod && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        prefs.fontSize = Math.min(26, prefs.fontSize + 1);
+        applyPrefs();
+        return;
+      }
+      if (mod && e.key === '-') {
+        e.preventDefault();
+        prefs.fontSize = Math.max(11, prefs.fontSize - 1);
+        applyPrefs();
+        return;
+      }
+
+      // CTRL + ALT + C: Calculadora rápida
+      if (mod && e.altKey && key === 'c') {
+        e.preventDefault();
+        runSmartAction('calc');
+        return;
+      }
+
+      // Atajos exclusivos del editor de texto
+      if (!inInput && !inCell && editor.contains(activeEl)) {
+        if (mod && key === 'd') {
+          e.preventDefault();
+          duplicateCurrentBlock();
+          return;
+        }
+        if (e.altKey && e.key === 'ArrowUp') {
+          e.preventDefault();
+          moveCurrentBlock(-1);
+          return;
+        }
+        if (e.altKey && e.key === 'ArrowDown') {
+          e.preventDefault();
+          moveCurrentBlock(1);
+          return;
+        }
+        if (mod && key === 'z' && !e.shiftKey) {
+          if (undoStack.length > 1) {
+            e.preventDefault();
+            performUndo();
+          }
+          return;
+        }
+        if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+          if (redoStack.length > 0) {
+            e.preventDefault();
+            performRedo();
+          }
+          return;
+        }
+      }
+    });
+
+    // =========================================================================
+    // EVENTOS DEL EDITOR (CHECKLIST ENTER, SMART SPACE, PASTE LIMPIO)
+    // =========================================================================
+    editor.addEventListener('keydown', (e) => {
+      if (e.target && e.target.closest('.excel-table-wrap')) return;
+
+      // Tab real (4 espacios o sangría) en lugar de perder foco
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '    ');
+        onEditorMutated(false);
+        return;
+      }
+
+      // Markdown rápido al pulsar Espacio
+      if (e.key === ' ') {
+        handleSmartMarkdownOnSpace(e);
+        return;
+      }
+
+      // Enter dentro de una checklist
+      if (e.key === 'Enter') {
+        const sel = window.getSelection();
+        const chk = sel && sel.anchorNode
+          ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode).closest('.checklist-item')
+          : null;
+        if (chk) {
+          e.preventDefault();
+          const txt = chk.querySelector('.checklist-text');
+          if (!txt || txt.textContent.trim() === '') {
+            // Salir de la checklist
+            const p = document.createElement('p');
+            p.innerHTML = '<br>';
+            chk.replaceWith(p);
+            const r = document.createRange();
+            r.setStart(p, 0);
+            r.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          } else {
+            const nextItem = createChecklistEl('', false);
+            chk.after(nextItem);
+            nextItem.querySelector('.checklist-text').focus();
+          }
+          onEditorMutated(true);
+        }
+      }
+    });
+
+    editor.addEventListener('input', (e) => {
+      if (e.target && e.target.closest('.excel-table-wrap')) return;
+      onEditorMutated(false);
+    });
+
+    // Pegar texto limpio sin estilos basura de páginas web
+    editor.addEventListener('paste', (e) => {
+      if (e.target && e.target.closest('.excel-table-wrap')) return;
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      if (text == null) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, text);
+      onEditorMutated(true);
+    });
+
+    titleInput.addEventListener('input', () => saveCurrentNoteFromDom(false));
+    titleInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        editor.focus();
+      }
+    });
+
+    // =========================================================================
+    // EVENTOS DE BOTONES Y MENÚS
+    // =========================================================================
+    $('btn-toggle-sidebar').addEventListener('click', toggleSidebar);
+    $('btn-close-sidebar').addEventListener('click', () => {
+      prefs.pinned = false;
+      document.body.classList.remove('sidebar-pinned', 'sidebar-open');
+      applyPrefs();
+    });
+    $('sidebar-backdrop').addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+
+    $('btn-pin-sidebar').addEventListener('click', () => {
+      prefs.pinned = !prefs.pinned;
+      applyPrefs();
+      if (!prefs.pinned) document.body.classList.remove('sidebar-open');
+    });
+
+    $('btn-reorder-mode').addEventListener('click', () => {
+      document.body.classList.toggle('reorder-mode');
+      $('btn-reorder-mode').classList.toggle('active', document.body.classList.contains('reorder-mode'));
+    });
+
+    // Redimensionar sidebar arrastrando borde
+    $('sidebar-resizer').addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      document.body.classList.add('resizing-sidebar');
+      const onMove = (ev) => {
+        prefs.sidebarW = Math.max(220, Math.min(460, ev.clientX));
+        document.documentElement.style.setProperty('--sidebar-w', prefs.sidebarW + 'px');
+      };
+      const onUp = () => {
+        document.body.classList.remove('resizing-sidebar');
+        applyPrefs();
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+
+    $('sb-search').addEventListener('input', renderSidebar);
+    $('sb-search-clear').addEventListener('click', () => {
+      $('sb-search').value = '';
+      renderSidebar();
+      $('sb-search').focus();
+    });
+
+    $('btn-new-note').addEventListener('click', () => createNote(null, 'Nueva nota'));
+    $('btn-new-folder').addEventListener('click', () => createFolder());
+    $('btn-profile-chip').addEventListener('click', openAuthModal);
+    $('btn-sb-sync').addEventListener('click', () => sincronizar(false));
+    $('btn-sync-now').addEventListener('click', () => sincronizar(false));
+    $('btn-shortcuts').addEventListener('click', () => $('shortcuts-modal').showModal());
+    $('shortcuts-close').addEventListener('click', () => $('shortcuts-modal').close());
+
+    // Barra de formato
+    document.querySelectorAll('#formatbar .tb-btn[data-cmd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        editor.focus();
+        document.execCommand(btn.dataset.cmd);
+        onEditorMutated(true);
+      });
+    });
+
+    $('btn-highlight').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-highlight').addEventListener('click', () => {
+      editor.focus();
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return showToast('Selecciona texto para resaltar');
+      const parentMark = sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('mark');
+      if (parentMark) {
+        parentMark.replaceWith(...parentMark.childNodes);
+      } else {
+        try {
+          const range = sel.getRangeAt(0);
+          const mark = document.createElement('mark');
+          range.surroundContents(mark);
+        } catch (_) {
+          document.execCommand('hiliteColor', false, 'rgba(250,204,21,0.35)');
+        }
+      }
+      onEditorMutated(true);
+    });
+
+    $('btn-h1').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-h1').addEventListener('click', () => {
+      editor.focus();
+      document.execCommand('formatBlock', false, 'H1');
+      onEditorMutated(true);
+    });
+
+    $('btn-h2').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-h2').addEventListener('click', () => {
+      editor.focus();
+      document.execCommand('formatBlock', false, 'H2');
+      onEditorMutated(true);
+    });
+
+    $('btn-checklist').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-checklist').addEventListener('click', insertChecklistAtCursor);
+
+    $('btn-insert-table').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-insert-table').addEventListener('click', () => insertTableAtCursor());
+
+    $('btn-smart-menu').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-smart-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPopover($('smart-menu'), $('btn-smart-menu'));
+    });
+
+    document.querySelectorAll('#smart-menu [data-smart]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => runSmartAction(btn.dataset.smart));
+    });
+
+    $('btn-open-txt').addEventListener('click', openTxtFile);
+    $('btn-file-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPopover($('file-menu'), $('btn-file-menu'));
+    });
+    $('fm-open').addEventListener('click', openTxtFile);
+    $('fm-save-disk').addEventListener('click', async () => {
+      closePopovers();
+      const ok = await saveToLinkedTxt();
+      if (!ok) exportNoteAsTxt();
+    });
+    $('fm-export-txt').addEventListener('click', exportNoteAsTxt);
+    $('fm-copy-plain').addEventListener('click', () => {
+      closePopovers();
+      navigator.clipboard.writeText(editorToPlainText()).then(() => showToast('Texto plano copiado'));
+    });
+    $('fm-import-table').addEventListener('click', convertSelectionToTable);
+
+    $('local-file-badge').addEventListener('click', () => {
+      const note = getCurrentNote();
+      if (!note) return;
+      if (confirm('¿Desvincular este archivo .txt local? La nota seguirá guardada en Mi Bloc Pro.')) {
+        linkedHandles.delete(note.id);
+        updateLinkedFileBadge();
+      }
+    });
+
+    $('txt-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const text = await file.text();
+      await importTextAsNote(file.name, text, null);
+    });
+
+    // Drag & drop de archivos .txt externos sobre la ventana
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+        dragCounter++;
+        $('drop-overlay').classList.add('show');
+      }
+    });
+    window.addEventListener('dragleave', () => {
+      if (dragCounter > 0) dragCounter--;
+      if (dragCounter === 0) $('drop-overlay').classList.remove('show');
+    });
+    window.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+    });
+    window.addEventListener('drop', async (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      dragCounter = 0;
+      $('drop-overlay').classList.remove('show');
+      for (const file of e.dataTransfer.files) {
+        const text = await file.text();
+        await importTextAsNote(file.name, text, null);
+      }
+    });
+
+    // Menú de opciones
+    $('btn-settings-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPopover($('settings-menu'), $('btn-settings-menu'));
+    });
+    $('sm-account').addEventListener('click', openAuthModal);
+    $('sm-autosync').addEventListener('click', () => {
+      prefs.autoSync = !prefs.autoSync;
+      applyPrefs();
+      showToast('Auto-sincronización: ' + (prefs.autoSync ? 'Activada' : 'Manual'));
+    });
+    $('sm-theme').addEventListener('click', () => {
+      const order = ['dark', 'light', 'sepia'];
+      prefs.theme = order[(order.indexOf(prefs.theme) + 1) % order.length];
+      applyPrefs();
+    });
+    $('sm-mono').addEventListener('click', () => {
+      prefs.mono = !prefs.mono;
+      applyPrefs();
+    });
+    $('sm-zen').addEventListener('click', () => {
+      closePopovers();
+      prefs.zen = !prefs.zen;
+      applyPrefs();
+    });
+    $('sm-shortcuts').addEventListener('click', () => {
+      closePopovers();
+      $('shortcuts-modal').showModal();
+    });
+
+    $('btn-zen').addEventListener('click', () => {
+      prefs.zen = !prefs.zen;
+      applyPrefs();
+    });
+    $('btn-font-dec').addEventListener('click', () => {
+      prefs.fontSize = Math.max(11, prefs.fontSize - 1);
+      applyPrefs();
+    });
+    $('btn-font-inc').addEventListener('click', () => {
+      prefs.fontSize = Math.min(26, prefs.fontSize + 1);
+      applyPrefs();
+    });
+    $('btn-font-mono').addEventListener('click', () => {
+      prefs.mono = !prefs.mono;
+      applyPrefs();
+    });
+
+    // Buscar y Reemplazar
+    $('btn-find').addEventListener('click', () => openFindBar(false));
+    $('find-close').addEventListener('click', closeFindBar);
+    $('find-input').addEventListener('input', () => runFind(false));
+    $('find-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runFind(true, e.shiftKey ? -1 : 1); }
+    });
+    $('find-next').addEventListener('click', () => runFind(true, 1));
+    $('find-prev').addEventListener('click', () => runFind(true, -1));
+    $('find-case').addEventListener('click', () => {
+      $('find-case').classList.toggle('active');
+      runFind(false);
+    });
+    $('replace-one').addEventListener('click', replaceOne);
+    $('replace-all').addEventListener('click', replaceAll);
+
+    // Modales Auth y Renombrar
+    $('tab-login').addEventListener('click', () => setAuthTab('login'));
+    $('tab-register').addEventListener('click', () => setAuthTab('register'));
+    $('auth-submit-btn').addEventListener('click', submitAuth);
+    $('auth-cancel-btn').addEventListener('click', () => $('auth-modal').close());
+    $('auth-local-btn').addEventListener('click', () => {
+      localStorage.setItem('bp_mode', 'local');
+      sessionStorage.removeItem('bp_guest');
+      $('auth-modal').close();
+      updateSyncIndicators();
+      showToast('Trabajando en modo local (puedes conectar la nube cuando quieras)');
+    });
+    $('auth-logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('bp_mode');
+      localStorage.removeItem('bp_pin');
+      sessionStorage.clear();
+      $('auth-modal').close();
+      updateSyncIndicators();
+      showToast('Sesión de nube cerrada');
+    });
+
+    $('rename-cancel').addEventListener('click', () => $('rename-modal').close());
+    $('rename-ok').addEventListener('click', applyRenameModal);
+    $('rename-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); applyRenameModal(); }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.popover-menu')) closePopovers();
+      if (!e.target.closest('.excel-table-wrap')) setActiveTable(null);
+    });
+
+    window.addEventListener('resize', applyPrefs);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && prefs.autoSync && getAuth().mode === 'cloud' && navigator.onLine) {
+        sincronizar(true);
+      }
+    });
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    function init() {
+      applyPrefs();
+      loadLocal();
+      renderSidebar();
+      const cur = getCurrentNote();
+      if (cur) openNote(cur.id);
+      updateSyncIndicators();
+      if (getAuth().mode === 'cloud' && navigator.onLine) {
+        sincronizar(true);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

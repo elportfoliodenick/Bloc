@@ -1,0 +1,30 @@
+{
+  "name": "Mi Bloc Pro",
+  "short_name": "Bloc Pro",
+  "description": "Bloc de notas inteligente con carpetas, tablas tipo Excel y sincronización en la nube",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111214",
+  "theme_color": "#16181c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "text/plain": [
+          ".txt",
+          ".md",
+          ".log",
+          ".csv"
+        ]
+      }
+    }
+  ]
+}

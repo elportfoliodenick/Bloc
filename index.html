@@ -1092,11 +1092,11 @@
 
     <div class="field">
       <label for="auth-server">Clave de servidor o URL /exec:</label>
-      <input type="text" id="auth-server" placeholder="Ej: notas  o  https://script.google.com/macros/s/.../exec" autocomplete="off">
+      <input type="text" id="auth-server" placeholder="Ej: colb  o  https://script.google.com/macros/s/.../exec" autocomplete="off">
     </div>
     <div class="field">
       <label for="auth-profile">Perfil:</label>
-      <input type="text" id="auth-profile" placeholder="Ej: Principal" autocomplete="username">
+      <input type="text" id="auth-profile" placeholder="Ej: Nik" autocomplete="username">
     </div>
     <div class="field">
       <label for="auth-pin">Contraseña:</label>
@@ -1170,7 +1170,7 @@
     // poder escribir simplemente "notas" en cualquier PC o móvil.
     // =========================================================================
     const SERVIDORES = {
-      'NOTAS': ''
+      'COLB': 'https://script.google.com/macros/s/AKfycbwz7v51j-eKRezE9atKgeoUkC3CKg4QOk5vk_UQYn4Lga2M4h6TCKZAveQAYhL3pqSr/exec'
     };
 
     if ('serviceWorker' in navigator) {
@@ -3145,6 +3145,8 @@
       try {
         const res = await fetch(url, {
           method: 'POST',
+          credentials: 'omit',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'sync',
@@ -3207,8 +3209,8 @@
     function openAuthModal() {
       closePopovers();
       const a = getAuth();
-      $('auth-server').value = a.server || (SERVIDORES.NOTAS ? 'notas' : '');
-      $('auth-profile').value = a.perfil || 'Principal';
+      $('auth-server').value = a.server || 'colb';
+      $('auth-profile').value = a.perfil || 'Nik';
       $('auth-pin').value = a.pin || '';
       $('auth-guest').checked = a.guest;
       $('auth-err').classList.remove('show');
@@ -3234,7 +3236,7 @@
 
       const url = resolverUrl(server);
       if (!url) {
-        errEl.textContent = 'Pega tu URL /exec de Google Apps Script (o configura tu clave corta en SERVIDORES).';
+        errEl.textContent = 'Clave no reconocida. Usa "colb" o pega una URL /exec de Google Apps Script.';
         errEl.classList.add('show');
         return;
       }
@@ -3252,13 +3254,15 @@
         if (authTabMode === 'register') {
           const res = await fetch(url, {
             method: 'POST',
+            credentials: 'omit',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: 'register', perfil, pin })
           });
           data = await res.json();
         } else {
           const q = `${url}?action=login&perfil=${encodeURIComponent(perfil)}&pin=${encodeURIComponent(pin)}`;
-          const res = await fetch(q);
+          const res = await fetch(q, { credentials: 'omit', redirect: 'follow' });
           data = await res.json();
         }
 
@@ -3889,6 +3893,11 @@
     $('tab-login').addEventListener('click', () => setAuthTab('login'));
     $('tab-register').addEventListener('click', () => setAuthTab('register'));
     $('auth-submit-btn').addEventListener('click', submitAuth);
+    ['auth-server', 'auth-profile', 'auth-pin'].forEach((id) => {
+      $(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitAuth(); }
+      });
+    });
     $('auth-cancel-btn').addEventListener('click', () => $('auth-modal').close());
     $('auth-local-btn').addEventListener('click', () => {
       localStorage.setItem('bp_mode', 'local');
